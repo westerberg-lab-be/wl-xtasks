@@ -83,9 +83,10 @@ names, two array settings, twin settings, an Explanations switch, a collapsible 
 pairings redrawn as a color is chosen -- the first three are this file's: **the labels and help
 say "target"** where they said "odd disc" or "odd one" ("Rename in the task"), the setting names
 kept, since the record and the console key on them; **"Array layouts"** (`array_rotation`) is
-where the ring's first disc sits, a person setting a list of turns on its card, and it **starts at
-the fixed turn 0°, no longer drawn over the whole circle** (the PI's answer 1, an animal-facing
-change: the ring no longer turns at random by default); **"Target position"** is two settings
+where the ring's first disc sits, a person setting a list of turns on its card, and it **starts as
+the whole circle, drawn each trial as before** (the PI's answer of 2026-11-28 on the revision's
+review, "Whole circle to start", which takes back his answer 1's fixed turn 0°: the ring turns
+anywhere each trial until he sets a list, 0 and 45 say); **"Target position"** is two settings
 read by every ring of `set_size` discs (wl-xcon's `Array.place`, TSK-82), "any", the target placed
 each trial among the ring's own discs with equal chance, or a chosen position, one past the ring
 falling back to "any" with a warning (the PI's answer 2) and every position allowed (his answer
@@ -117,6 +118,7 @@ from wl_xcon.task import (
     HARDER,
     NEITHER,
     NOT_DIFFICULTY,
+    SAME,
     SPENT,
     STIMULUS,
     After,
@@ -159,6 +161,7 @@ from wl_xcon.task import (
     Task,
     Tolerances,
     Trial,
+    Uniform,
     Update,
     Window,
 )
@@ -242,10 +245,12 @@ def _ring(*, n: object = P("set_size"), looks: object = P("odd_color"),
           among: object = P("distractor_color"), found_by: str = "look",
           placed: bool = True) -> Stimulus:
     """**The ring** (§3.1): discs `disc_size` across (1° to start) on a true circle `ring_radius`
-    from fixation (8° to start), its first disc at the layout's turn, `array_rotation` (0° to
-    start, a list a person sets on its card), and **the target placed on it by "Target
-    position"** (the drawings' try-out revision): at "any" (`target_place`, to start) each trial
-    among the ring's own discs with equal chance, so the target is anywhere on the layout; at
+    from fixation (8° to start), its first disc at the layout's turn, `array_rotation` (drawn over
+    the whole circle each trial to start, `TASK.draws`; a list or a range a person sets on its
+    card), so a ring of one disc, the Alone stage's and the lone kinds', sits anywhere on the
+    circle; and **the target placed on it by "Target position"** (the drawings' try-out
+    revision): at "any" (`target_place`, to start) each trial among the ring's own discs with
+    equal chance, so the target is any of the layout's discs; at
     "chosen" at `target_position`, counted from 0 at the first disc, counterclockwise, one past the
     ring falling back to "any" (wl-xcon's `Array.place`). **The lone kinds' one disc is place 0,
     unplaced** (`placed` false): a ring of one has no other place, and placed it would warn a
@@ -523,9 +528,10 @@ params = [
           whole=True),
     # **"Array layouts"** (the drawings' try-out revision; the PI, 2026-11-27: "I don't understand
     # odd disc direction"): where the ring's first disc sits, its name kept, which the record and
-    # wl-preproc read. **The fixed turn 0° to start, no draw** (his answer 1 of 2026-11-28): a
-    # person sets a list of turns, 0 and 45 say, or a range on its card (wl-xcon's TSK-83), each
-    # trial taking one, a repeat keeping its own.
+    # wl-preproc read. **Drawn over the whole circle to start** (`TASK.draws`; the PI, 2026-11-28,
+    # on the revision's review: "Whole circle to start"), as before the revision; a person sets a
+    # list of turns, 0 and 45 say, or a range on its card (wl-xcon's TSK-83), each trial taking
+    # one, a repeat keeping its own. Its start, 0, is what a run without the draw would show.
     Param("array_rotation", unit="deg", low=0.0, high=360.0, start=0.0,
           why="a direction, written from 0 to 360 (the PI, 2026-10-30)",
           section="Stimuli/array",
@@ -960,10 +966,13 @@ TASK = Task(
             "a brighter target on black is easier to see, as the color brightness is; the "
             "distractors' share is its own setting")),
         # Where the target is (the revision): no place is easier, and held at one place the
-        # animal could answer by place rather than by color.
+        # animal could answer by place rather than by color, so **a trial at a chosen position
+        # counts toward neither moving up nor moving back** (the PI, 2026-11-28, on the revision's
+        # review: "Don't count them"; wl-xcon's `task.chosen_places`, TRN-15), which no meaning
+        # says: it is the engine's rule for every place setting.
         "target_place": Meaning(NOT_DIFFICULTY, STIMULUS, note=(
             "where on the ring the target is drawn; held at one place, the animal could answer "
-            "by place rather than by color")),
+            "by place rather than by color, so trials at a chosen position count toward no move")),
         "target_position": Meaning(NOT_DIFFICULTY, STIMULUS, note=(
             "which ring position holds the target when one is chosen; no position is easier in "
             "general")),
@@ -1025,11 +1034,14 @@ TASK = Task(
     needs_fixed_head=True,
     pool=POOL,
     plans={"training": TRAINING},
-    # **"Array layouts" is no longer drawn here** (the drawings' try-out revision; the PI's answer
-    # 1 of 2026-11-28): it starts at the fixed turn 0°, a person setting a list of turns on its
-    # card, and the target's place is drawn among the ring's discs each trial at "any"
-    # (`target_place`), so the animal still learns the target's color, not a place.
     draws={
+        # **"Array layouts", the ring's turn, anywhere, each trial** (the PI, 2026-11-28, on the
+        # drawings' try-out revision's review: "Whole circle to start", taking back the fixed turn
+        # 0° of his answer 1 the same day): in every stage, so the Alone stage's one disc, and the
+        # lone kinds', is anywhere on the circle, and the target is anywhere on a ring's discs; a
+        # narrower draw would teach a place. A person sets a list, 0 and 45 say, on its card when
+        # he wants one. A trial a drum brings back keeps its layout, as it keeps its pairing.
+        "array_rotation": Uniform(0.0, 360.0, repeat=SAME),
         # The fixation hold, non-aging from 0.75 to 1.25 s, the PI's published foreperiod "to
         # reduce expectancy" [@westerberg2020priming] (the revision's §6), drawn afresh on a trial
         # brought back, so a repeat teaches no wait.
