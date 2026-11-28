@@ -1047,10 +1047,13 @@ TASK = Task(
               "distractor alone, {odd_one_alone_percent} the target alone; a catch is held "
               "{catch_hold}"),
         # **"Target position", one idea, one box** (the drawings' try-out revision; the
-        # controller's ruling): its place and its position, one summary line and one Apply,
-        # the sentence saying the position counts only when chosen, as the line does.
+        # controller's ruling): its place and its position, one summary line and one Apply.
+        # The sentence reads "The target at any position", or "The target at chosen position
+        # [2]": the console shows the position's field only when chosen, as the line says the
+        # position only then (wl-xcon's Task 8 of that revision, the PI's "i hate unpolished
+        # elements": the longer sentence wrapped a fragment onto a line of its own).
         Group("Target position", ("target_place", "target_position"),
-              "The target at {target_place} position; when chosen, position {target_position}"),
+              "The target at {target_place} position {target_position}"),
         Group("Move up", ("move_up_bar", "move_up_window"),
               "Move up when at least {move_up_bar} of the last {move_up_window} answers at the "
               "hardest step are right"),
