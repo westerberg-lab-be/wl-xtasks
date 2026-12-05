@@ -661,6 +661,7 @@ TASK = Task(
         "wl-xcon:docs/superpowers/specs/2026-11-16-popout-revision-design.md",
     ),
     code=100,
+    home="search_and_attention",
     structures={
         "search": search,
         "target_absent": target_absent,
