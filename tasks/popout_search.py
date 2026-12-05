@@ -107,9 +107,7 @@ from pathlib import Path
 
 from wl_xcon.photometry import ColorSet, ColorSetLight
 from wl_xcon.task import (
-    ANY_PLACE,
     BACKGROUND,
-    CHOSEN_PLACE,
     CLEAR_CUT,
     CRITERION,
     EASIER,
@@ -122,8 +120,6 @@ from wl_xcon.task import (
     SPENT,
     STIMULUS,
     After,
-    Annulus,
-    Array,
     Blank,
     Block,
     ByCriterion,
@@ -149,11 +145,8 @@ from wl_xcon.task import (
     Pool,
     ReactionTime,
     Reward,
-    SaccadeOnset,
-    SaccadeTo,
     Show,
     Special,
-    Square,
     Staircase,
     State,
     Steps,
@@ -165,6 +158,19 @@ from wl_xcon.task import (
     Update,
     Window,
 )
+
+from parts.fixation import FIX, FIXATION_PARAMS, WHITE
+from parts.next_saccade import (
+    ANSWER_BOUNDS,
+    ANSWER_TIMES,
+    BLANK,
+    OUTCOME_NO_RESPONSE,
+    REWARD_COMMANDED,
+    SEARCHED,
+    TIMEOUT_ON,
+    timeout_state,
+)
+from parts.ring import RING_PARAMS, ring
 
 #: **The four colors** (§3.2), as plain data beside this repository's tasks: what each color is,
 #: read by a path relative to this file; the rig computes each one's drive on its measured panel.
@@ -209,100 +215,25 @@ FIRST_PAIRINGS = POOL.number([(ODD["blue"], AMONG["red"]), (ODD["red"], AMONG["b
 EVERY_PAIRING = POOL.number(list(POOL.choices))
 
 
-def _looks(size: str, hole: str, color: str) -> tuple:
-    """**One look's three shapes** (the fixation rule: "changes color or shape or hollows out"): a
-    disc `size` across, a ring as wide with a hole `hole` across, and a square `size` on a side,
-    each lit by the look's own color, `color`."""
-    return (
-        Disc(size=P(size), color=P(color)),
-        Annulus(inner=P(hole), outer=P(size), color=P(color)),
-        Square(size=P(size), color=P(color)),
-    )
-
-
-def _hues(saturation: str, luminance: str) -> tuple:
-    """**One look's hues**: each of the four colors as a light at the look's own `saturation`
-    (0, the set's gray, to 1, the color as the set shows it, its macaque luminance held) and
-    brightness `luminance`, cd/m²."""
-    return tuple(ColorSetLight(ISOHUE, color, saturation=P(saturation), luminance=P(luminance))
-                 for color in COLORS)
-
-
-#: **The fixation point's two looks** (the revision's §2): its *hold* look until the go, a disc to
-#: start, and its *act* look from the go, a ring to start ("Hollows out"), each built from its own
-#: size, hole, hue, saturation and brightness.
-HOLD_LOOKS = _looks("fix_size", "fix_hole", "fix_color")
-ACT_LOOKS = _looks("fix_act_size", "fix_act_hole", "fix_act_color")
-HOLD_HUES = _hues("fix_saturation", "fix_luminance")
-ACT_HUES = _hues("fix_act_saturation", "fix_act_luminance")
-
-# The fixation point, at the center: a fixed place, since the ring and every window are about it.
-# It is drawn in its hold look; the go changes it to its act look, never hiding it.
-FIX = Stimulus("fix", at=(0.0, 0.0), looks=P("fix_look"))
-
-
-def _ring(*, n: object = P("set_size"), looks: object = P("odd_color"),
-          among: object = P("distractor_color"), found_by: str = "look",
-          placed: bool = True) -> Stimulus:
-    """**The ring** (§3.1): discs `disc_size` across (1° to start) on a true circle `ring_radius`
-    from fixation (8° to start), its first disc at the layout's turn, `array_rotation` (drawn over
-    the whole circle each trial to start, `TASK.draws`; a list or a range a person sets on its
-    card), so a ring of one disc, the Alone stage's and the lone kinds', sits anywhere on the
-    circle; and **the target placed on it by "Target position"** (the drawings' try-out
-    revision): at "any" (`target_place`, to start) each trial among the ring's own discs with
-    equal chance, so the target is any of the layout's discs; at
-    "chosen" at `target_position`, counted from 0 at the first disc, counterclockwise, one past the
-    ring falling back to "any" (wl-xcon's `Array.place`). **The lone kinds' one disc is place 0,
-    unplaced** (`placed` false): a ring of one has no other place, and placed it would warn a
-    chosen position past its ring (`target-place-past-ring`) for every position but 0, whatever
-    the kinds' shares. Every kind of trial's array is a stimulus named
-    `search`, so the windows, the choice and the record read one name. **At the starts**, twelve
-    discs on the 8° ring are 4.13° apart, so their 1.5° windows never overlap. **At other values
-    they can**: on the 8° ring windows wider than 2.06° would, and on a 4° ring twelve discs are
-    2.07° apart, which the 1.5° windows already overlap at (computed 2026-11-07). No range holds
-    them apart: wl-xcon judges the layout at the values set, at load and as each changes, and
-    warns where windows overlap (`crowded-array`), where discs touch (`objects-touch`) and where a
-    disc's window is smaller than the disc (`window-inside-object`); the trainer keeps them apart.
-    **The fixation window, whose exit starts the answer, must stay clear of the discs' windows
-    too**: on a ring smaller than the two radii together a look to the odd one could land inside
-    it, never leave it, and end as no response with no reward; wl-xcon warns of it as the values
-    set make it so (`answer-window-reaches-objects`)."""
-    return Stimulus(
-        "search",
-        # The array's center is the fixation point's, fixed with it.
-        at=(0.0, 0.0),
-        looks=Array(
-            n=n,
-            radius=P("ring_radius"),
-            # The target's place, read by every ring of `set_size` discs, so a catch's empty or
-            # absent target sits where the search's target would (the drawings' try-out revision).
-            target=P("target_position") if placed else 0,
-            looks=looks,
-            among=among,
-            phase=P("array_rotation"),
-            found_by=found_by,
-            place=P("target_place") if placed else None,
-        ),
-    )
-
+# **The fixation point** (`parts/fixation.py`, `FIX`) and **the ring** (`parts/ring.py`, `ring`)
+# are the library's shared parts (wl-xcon's paradigms design §5.12, step 1), each with its
+# settings, which stand in `params` below where they stood.
 
 #: **The normal search's array**: the target, the odd one, among `set_size - 1` distractors.
-ARRAY = _ring()
+ARRAY = ring()
 #: **The special kinds' arrays** (the revision's §4 table). **The lone kinds' `n=1` is fixed**:
 #: each kind is defined as one disc ("Either, as two kinds"), so no number a trainer sets, and its
 #: one disc is the target's place, 0, with no place to choose.
-ABSENT = _ring(looks=P("distractor_color"), found_by="none")
-EMPTY_PLACE = _ring(looks=Blank(), found_by="none")
-DISTRACTOR_ALONE = _ring(n=1, looks=P("distractor_color"), found_by="none", placed=False)
-ODD_ALONE = _ring(n=1, placed=False)
+ABSENT = ring(looks=P("distractor_color"), found_by="none")
+EMPTY_PLACE = ring(looks=Blank(), found_by="none")
+DISTRACTOR_ALONE = ring(n=1, looks=P("distractor_color"), found_by="none", placed=False)
+ODD_ALONE = ring(n=1, placed=False)
 
 #: The event codes this task strobes, from wl-xcon's `tasks/allocation.py`.
-FIX_ON, SACCADE_ONSET, TARGET_ACQUIRED, ABORT_NO_FIXATION = 4096, 4098, 4099, 4100
-ABORT_FIXATION_BREAK, REWARD_COMMANDED, ARRAY_ON, DISTRACTOR_ACQUIRED = 4101, 4102, 4103, 4104
-OUTCOME_CORRECT, OUTCOME_WRONG_TARGET, OUTCOME_NO_RESPONSE = 4110, 4113, 4117
-OUTCOME_ABORT, OUTCOME_FIXATION_BREAK, OUTCOME_TARGET_BREAK = 4118, 4119, 4120
-OUTCOME_CORRECT_REJECT, OUTCOME_FALSE_ALARM = 4123, 4124
-TIMEOUT_ON = 4138
+#: The answer's own (the reward's, no response's and the timeout's among them) are
+#: `parts/next_saccade.py`'s.
+FIX_ON, ABORT_NO_FIXATION, ABORT_FIXATION_BREAK, ARRAY_ON = 4096, 4100, 4101, 4103
+OUTCOME_FIXATION_BREAK, OUTCOME_CORRECT_REJECT, OUTCOME_FALSE_ALARM = 4119, 4123, 4124
 #: The revision's (its §7; wl-xcon's XC-543): the go, a catch's hold kept and broken, and each
 #: special kind, strobed on its array's frame after `ARRAY_ON`.
 GO_CUE, CATCH_FIXATION_HELD, CATCH_FIXATION_BREAK = 4139, 4140, 4141
@@ -319,19 +250,9 @@ PLANNED = ("the training plan's load checks read its whole range, so it keeps bo
            "the builder's")
 #: Why each special kind's percentage is at most 100.
 SHARE = "a share of trials is at most 100"
-#: Why each fixation point brightness is at most 80 cd/m².
-WHITE = "white on the default calibration, the published sRGB 80 cd/m² (COL-29)"
-
-
-def _timeout(state: str, outcome: Outcome, reason: int) -> State:
-    """**The blank screen after an error** (§3.1, "A short timeout"): nothing shown for `timeout`
-    seconds, no reward, then the trial ends with the error's own `outcome`, its reason strobed
-    just before the trial's end marker, which several outcomes share."""
-    return State(state, go=[On(After(P("timeout")), outcome, do=[Mark(reason)])])
-
-
-#: Each error's blank begins: the fixation point and the array off, on one frame.
-BLANK = [Hide("fix"), Hide("search")]
+# Why each brightness is at most 80 cd/m², the colors' as the fixation point's, is `WHITE`, from
+# `parts/fixation.py`. **The blank screen after an error** (`timeout_state`) and **each error's
+# blank** (`BLANK`) are `parts/next_saccade.py`'s, every answer's here, the catch's included.
 
 params = [
     # **Timing**, by their unit (the console settings design's §7): the PI's starting values
@@ -356,19 +277,9 @@ params = [
           label="Delay before the go",
           help="How long the discs are up before the fixation point changes its look to say "
                "go, in seconds."),
-    Param("response_deadline", unit="s", low=0.0, start=1.0,
-          label="Time to answer",
-          help="How long the animal has, once the fixation point says go, to start its look "
-               "away from the center."),
-    # Said for the target, as every label is since the drawings' try-out revision (the PI,
-    # 2026-11-27: "too task specific ... e.g. hold target"); no distractor twin, since a look
-    # landing on a distractor is an error at once (his answer 3 of 2026-11-28).
-    Param("target_hold", unit="s", low=0.0, start=0.3,
-          label="Target hold",
-          help="How long the animal keeps looking at the target to earn its reward."),
-    Param("timeout", unit="s", low=0.0, start=2.0,
-          label="Timeout after an error",
-          help="How long the screen stays blank after an error, with no reward."),
+    # **The answer's times**, the next saccade's (`parts/next_saccade.py`): the time to answer,
+    # the hold on the target and the timeout after an error.
+    *ANSWER_TIMES,
     # **The graces** (the PI, 2026-11-16, "Yes, a setting"), at the engine's own: a blink ends a
     # held fixation at once, and the tracker may stall 50 ms, the OpenIrisDPI paper's reported
     # stall maximum, a placeholder until a rig's tracker is measured (wl-xcon's S5, V3(a)).
@@ -390,17 +301,8 @@ params = [
           label="Fixation hold limit",
           help="How long the rig waits for a fixation hold to complete before ending the trial "
                "as no fixation."),
-    # The landing's, the builder's (TSK-74 (d), "an engineering bound"), far longer than any
-    # saccade lasts: an eye that stays put after leaving the fixation window ends there, astray.
-    Param("landing_limit", unit="s", low=0.0, start=0.3, section="Timing/bounds",
-          label="Saccade landing limit",
-          help="How long the rig waits for the look away from the center to land before scoring "
-               "it as empty space."),
-    # The hold on the target's, the controller's (TSK-75), likewise.
-    Param("target_hold_limit", unit="s", low=0.0, start=3.0, section="Timing/bounds",
-          label="Target hold limit",
-          help="How long the rig waits for a hold on the target to complete before ending the "
-               "trial as no response."),
+    # The landing's and the hold on the target's, the next saccade's (`parts/next_saccade.py`).
+    *ANSWER_BOUNDS,
     # A catch's hold's, as the target's (the revision's plan).
     Param("catch_hold_limit", unit="s", low=0.0, start=3.0, section="Timing/bounds",
           label="Catch hold limit",
@@ -453,110 +355,16 @@ params = [
           label="Disc window",
           help="How far from a disc's center the eye counts as on that disc, in multiples of "
                "the disc's radius."),
-    # **The fixation point's two looks** (the revision's §2, the PI's rule): each a shape, a
-    # size (0.3° to start, as it was), a ring's hole (0.15°, half its width, the builder's), a
-    # hue, a saturation and a brightness (40 cd/m², as it was), the act look the hold look
-    # hollowed out to start. A size's lowest stays open, as the discs' does; a hole below 0
-    # cannot be. Each brightness is bounded at the default calibration's white until a panel is
-    # measured (wl-xcon's COL-29). Each saturation starts at 0, the set's gray at the point's
-    # brightness -- D65, the lab's gray, as the point was (the PI, 2026-10-07) -- and each hue
-    # at the set's first, which at 0 shows no hue.
-    Param("fix_look", unit="appearance", choices=HOLD_LOOKS, start=HOLD_LOOKS[0],
-          section="Stimuli/fixation point",
-          label="Fixation point shape",
-          help="The fixation point's shape while the animal holds it, before the go."),
-    Param("fix_act_look", unit="appearance", choices=ACT_LOOKS, start=ACT_LOOKS[1],
-          section="Stimuli/fixation point",
-          label="Fixation shape at go",
-          help="The fixation point's shape from the go on, which tells the animal to act."),
-    Param("fix_size", unit="deg", start=0.3, section="Stimuli/fixation point",
-          label="Fixation point size",
-          help="How wide the fixation point is, in degrees."),
-    Param("fix_act_size", unit="deg", start=0.3, section="Stimuli/fixation point",
-          label="Fixation size at go",
-          help="How wide the fixation point is from the go on, in degrees."),
-    Param("fix_hole", unit="deg", low=0.0, start=0.15, section="Stimuli/fixation point",
-          label="Fixation ring hole",
-          help="How wide the hole is where the fixation point is a ring, in degrees."),
-    Param("fix_act_hole", unit="deg", low=0.0, start=0.15, section="Stimuli/fixation point",
-          label="Fixation ring hole at go",
-          help="How wide the hole is where the fixation point is a ring from the go on, in "
-               "degrees."),
-    Param("fix_color", unit="appearance", choices=HOLD_HUES, start=HOLD_HUES[0],
-          section="Stimuli/fixation point",
-          label="Fixation point hue",
-          help="The fixation point's hue, one of the four colors; with no saturation it is gray."),
-    Param("fix_act_color", unit="appearance", choices=ACT_HUES, start=ACT_HUES[0],
-          section="Stimuli/fixation point",
-          label="Fixation hue at go",
-          help="The fixation point's hue from the go on; with no saturation it is gray."),
-    Param("fix_saturation", unit="fraction", low=0.0, high=1.0, start=0.0,
-          section="Stimuli/fixation point",
-          label="Fixation point saturation",
-          help="How much of its hue the fixation point shows, as a percent, from gray to full.",
-          percent=True),
-    Param("fix_act_saturation", unit="fraction", low=0.0, high=1.0, start=0.0,
-          section="Stimuli/fixation point",
-          label="Fixation saturation at go",
-          help="How much of its hue the fixation point shows from the go on, as a percent.",
-          percent=True),
-    Param("fix_luminance", unit="cd/m2", high=80.0, start=40.0, why=WHITE,
-          section="Stimuli/fixation point",
-          label="Fixation point brightness",
-          help="How bright the fixation point is, in cd/m²."),
-    Param("fix_act_luminance", unit="cd/m2", high=80.0, start=40.0, why=WHITE,
-          section="Stimuli/fixation point",
-          label="Fixation brightness at go",
-          help="How bright the fixation point is from the go on, in cd/m²."),
+    # **The fixation point's two looks** (the revision's §2, the PI's rule), each a shape, a size,
+    # a ring's hole, a hue, a saturation and a brightness (`parts/fixation.py`).
+    *FIXATION_PARAMS,
     # **The array** (§3.1): the discs' size, its lowest open (a disc of 0° is refused where it
-    # is set), and the ring's radius, a distance, which below 0 cannot be; how many discs, one
-    # in Alone, four in Fade-in, Crowd's staircase from 4 to 12, up to 36 by hand, a highest
-    # kept since a run builds every disc before its first frame (wl-xcon's `unbounded-set-size`
-    # refuses a set size without one); and the ring's layouts, its turn, written from 0 to 360.
+    # is set); and the ring's radius, how many discs, its layouts and the target's place
+    # (`parts/ring.py`).
     Param("disc_size", unit="deg", start=1.0, section="Stimuli/array",
           label="Disc size",
           help="How wide each disc is, in degrees."),
-    Param("ring_radius", unit="deg", low=0.0, start=8.0, section="Stimuli/array",
-          label="Ring distance from center",
-          help="How far the ring of discs sits from the fixation point, in degrees."),
-    Param("set_size", unit="objects", low=1, high=36, start=4,
-          why="a run builds every disc before its first frame, so a set size needs a "
-              "highest: 36, the PI's (2026-11-19)",
-          section="Stimuli/array",
-          label="Number of discs",
-          help="How many discs are on the ring, the target included.",
-          whole=True),
-    # **"Array layouts"** (the drawings' try-out revision; the PI, 2026-11-27: "I don't understand
-    # odd disc direction"): where the ring's first disc sits, its name kept, which the record and
-    # wl-preproc read. **Drawn over the whole circle to start** (`TASK.draws`; the PI, 2026-11-28,
-    # on the revision's review: "Whole circle to start"), as before the revision; a person sets a
-    # list of turns, 0 and 45 say, or a range on its card (wl-xcon's TSK-83), each trial taking
-    # one, a repeat keeping its own. Its start, 0, is what a run without the draw would show.
-    Param("array_rotation", unit="deg", low=0.0, high=360.0, start=0.0,
-          why="a direction, written from 0 to 360 (the PI, 2026-10-30)",
-          section="Stimuli/array",
-          label="Array layouts",
-          help="Where the ring's first disc sits, in degrees; drawn as a list, each trial takes "
-               "one of its layouts."),
-    # **"Target position"** (the revision; his "Two clear settings"), two settings in one box
-    # (the group "Target position", below), since a box shows at most 30 segments and every
-    # position up to the largest ring is allowed (his answer 4): the place, "any" to start --
-    # each trial the target among the ring's own discs with equal chance, so the animal learns
-    # its color, not a place -- or "chosen"; and the position chosen, a whole number counted from
-    # 0 at the first disc, counterclockwise, as the record numbers the discs. One past the trial's
-    # ring falls back to "any" for that trial, with a warning (his answer 2; wl-xcon's TSK-82).
-    Param("target_place", unit="place", choices=(ANY_PLACE, CHOSEN_PLACE), start=ANY_PLACE,
-          section="Stimuli/array",
-          label="Target position",
-          help="Where on the ring the target is: any, an equal chance each trial, or the chosen "
-               "position."),
-    Param("target_position", unit="position", low=0, high=35, start=0,
-          why="the largest ring is 36 discs, the set size's highest, so positions 0 to 35",
-          section="Stimuli/array",
-          label="Chosen position",
-          help="The ring position that holds the target when chosen, from zero at the first "
-               "disc, counterclockwise; past the ring, any.",
-          whole=True),
+    *RING_PARAMS,
     # **The colors** (§3.2): the two looks each trial's pairing gives; their brightness at
     # full, cd/m² of macaque luminance ("15 cd/m² on every rig"), the color set file's own to
     # start, bounded as the fixation point's is (COL-29), its lowest open: at 0 or below a
@@ -748,61 +556,14 @@ def _structure(array: Stimulus, answer: list[State], *, kind: int | None = None,
                 ],
             ),
             *answer,
-            _timeout("early", Outcome.FIXATION_BREAK, OUTCOME_FIXATION_BREAK),
+            timeout_state("early", Outcome.FIXATION_BREAK, OUTCOME_FIXATION_BREAK),
         ],
     )
 
 
-#: **The search's answer** (§3.1): the next saccade from fixation, scored where it lands.
-SEARCHED = [
-    State(
-        "go",
-        go=[
-            # The answer begins: the eye leaves the fixation window, and `flight` scores the
-            # saccade where it lands.
-            On(Exited("fix"), "flight", do=[Mark(SACCADE_ONSET)]),
-            On(
-                After(P("response_deadline")),
-                Outcome.NO_RESPONSE,
-                do=[Mark(OUTCOME_NO_RESPONSE)],
-            ),
-        ],
-    ),
-    State(
-        "flight",
-        go=[
-            On(SaccadeTo("search.target"), "on_target", do=[Mark(TARGET_ACQUIRED)]),
-            On(
-                SaccadeTo("search.distractor"),
-                "wrong",
-                do=[*BLANK, Mark(DISTRACTOR_ACQUIRED), Mark(TIMEOUT_ON)],
-            ),
-            # Empty space: the saccade landed on no disc. The saccade in flight as this state
-            # began counts here only where it lands; one that begins here is a second look,
-            # an error, wherever it goes. An eye that stays put ends on its bound,
-            # `landing_limit`.
-            On(SaccadeOnset(), "astray", do=[*BLANK, Mark(TIMEOUT_ON)]),
-            On(After(P("landing_limit")), "astray", do=[*BLANK, Mark(TIMEOUT_ON)]),
-        ],
-    ),
-    State(
-        "on_target",
-        go=[
-            On(
-                Hold("search.target", P("target_hold")),
-                Outcome.CORRECT,
-                do=[Mark(OUTCOME_CORRECT), Mark(REWARD_COMMANDED), Reward("reward_correct")],
-            ),
-            On(Exited("search.target"), "broke", do=[*BLANK, Mark(TIMEOUT_ON)]),
-            # A hold runs its own time, bounded (`target_hold_limit`).
-            On(After(P("target_hold_limit")), Outcome.NO_RESPONSE,
-               do=[Mark(OUTCOME_NO_RESPONSE)]),
-        ],
-    ),
-    _timeout("wrong", Outcome.WRONG_TARGET, OUTCOME_WRONG_TARGET),
-    _timeout("astray", Outcome.ABORT, OUTCOME_ABORT),
-    _timeout("broke", Outcome.TARGET_BREAK, OUTCOME_TARGET_BREAK),
-]
+# **The search's answer** (§3.1), the next saccade from fixation, scored where it lands, is
+# `parts/next_saccade.py`'s `SEARCHED`.
+
 #: **A catch's answer** (the revision's §4): keep looking at the fixation point for `catch_hold`
 #: after the go, paid with the task's own reward, its amount the animal's and bounded as every
 #: reward is; looking away is a false alarm, an error with the timeout ("An error, counted"); a
@@ -823,7 +584,7 @@ CAUGHT = [
                do=[Mark(OUTCOME_NO_RESPONSE)]),
         ],
     ),
-    _timeout("false_alarm", Outcome.FALSE_ALARM, OUTCOME_FALSE_ALARM),
+    timeout_state("false_alarm", Outcome.FALSE_ALARM, OUTCOME_FALSE_ALARM),
 ]
 #: The search's windows: the fixation point's, and each disc's a multiple of its own radius,
 #: `object_window` (the console settings design's §5; the PI, 2026-11-16, "Grows in proportion"),
