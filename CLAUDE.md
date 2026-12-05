@@ -76,6 +76,29 @@ there instead (the PI, 2026-10-08; wl-xcon's ADR-0010).
 - `stimuli/`: what a task's stimuli are, as plain data (JSON) a reader needs no wl-xcon code
   to read, each file's `source` naming where its numbers came from. A task reads its file by
   a path relative to its own file, never from the working directory.
+- `parts/`: pieces several tasks share (the fixation point, the ring, the next-saccade answer), one
+  file each, imported by the tasks that use them. A part's version is the hash of its file's bytes,
+  and a run records the version of each part it used, so a change to a part is a change to every
+  task that imports it.
+- `paradigms/`: one paradigm a file, the group tasks are built on and recorded under (title,
+  summary, description, designers); a task names its `home` paradigm. A paradigm's text is the
+  PI's, so ask him for it rather than writing it.
+- Config folders, `tasks/<task name>/<config name>.py`: a task's named starting points, one `Config`
+  each (`standard.py` sets nothing). A config lists only the settings it sets and never a bounded
+  or welfare-capped one (wl-xcon's `declarations.BOUNDED`); the console still edits every one.
+- `designing.py`: `DESIGNING`, what has a design document and no file yet, so wl.works can show it
+  before it is built; an entry leaves it in the commit that adds its file (check 7). Ideas live
+  only in the PI's planner, never here.
+- `tasks/index.json`: **generated, never edited by hand.** wl.works reads it. After any change to a
+  task, part, paradigm, config or `designing.py`, regenerate and commit it with that change:
+
+      wlx describe . --references <wl-xcon>/docs/references/library.bib
+
+  and check it with `wlx describe . --check --references <wl-xcon>/docs/references/library.bib`
+  (the same eight checks CI runs, `.github/workflows/index.yml`). CI reads wl-xcon `main`
+  unpinned, so a wl-xcon change can leave the committed index stale with no change here: CI
+  then prints a notice, not a failure, naming the places; regenerate and commit. A difference
+  your own change caused fails the job.
 - Event codes: wl-xcon's `tasks/allocation.py` until this repository publishes its own; a new
   code is added there, by name, before a task strobes it.
 - **The fixation point, in every task** (the PI, 2026-11-16; wl-xcon's TSK-79): it has two looks,

@@ -65,6 +65,20 @@ publishes:
       ships its own. Nothing else is allocated here yet: wl-xcon's
       reference allocation, in 4096-32767, lives in its tasks/allocation.py
       until it moves here.
+  - name: task-library-index
+    kind: json-index
+    stability: planned
+    what: >-
+      tasks/index.json: the whole library described for wl.works, which renders a
+      page per task from it. Per task: its name, title, summary, settings, event
+      codes, structure, the parts and paradigm it uses, its configs, and the
+      references it cites; per paradigm, its text and designers; the designing
+      list; the names retired, so a name or a task code is never reused; and
+      `leftOut`, the files that could not be described. Written by wl-xcon's
+      `wlx describe`, never by hand, and held current by this repository's CI
+      (.github/workflows/index.yml). Schema 1; its shape is wl-xcon's
+      docs/superpowers/specs/2026-12-02-paradigms-design.md, §5.5.
+      Planned until wl.works reads it from a pushed main.
 
 consumes:
   - name: session-id
