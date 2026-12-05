@@ -90,12 +90,16 @@ there instead (the PI, 2026-10-08; wl-xcon's ADR-0010).
   before it is built; an entry leaves it in the commit that adds its file (check 7). Ideas live
   only in the PI's planner, never here.
 - `tasks/index.json`: **generated, never edited by hand.** wl.works reads it. After any change to a
-  task, part, paradigm, config or `designing.py`, regenerate and commit it with that change:
+  task, part, paradigm, config or `designing.py`, regenerate and commit it with that change,
+  always `--against` main's index at the merge-base, so every name main's index retired stays
+  retired (a retired name is never reused; without `--against` the index writes `retired: []`):
 
-      wlx describe . --references <wl-xcon>/docs/references/library.bib
+      wlx describe . --references <wl-xcon>/docs/references/library.bib \
+          --against <(git show "$(git merge-base HEAD origin/main)":tasks/index.json)
 
-  and check it with `wlx describe . --check --references <wl-xcon>/docs/references/library.bib`
-  (the same eight checks CI runs, `.github/workflows/index.yml`). CI reads wl-xcon `main`
+  and check it with the same command and `--check` (the same eight checks CI runs,
+  `.github/workflows/index.yml`). Leave `--against` off only for the first index, when main
+  holds none. CI reads wl-xcon `main`
   unpinned, so a wl-xcon change can leave the committed index stale with no change here: CI
   then prints a notice, not a failure, naming the places; regenerate and commit. A difference
   your own change caused fails the job.

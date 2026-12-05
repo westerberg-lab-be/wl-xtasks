@@ -13,6 +13,10 @@ side of it: C_head and C_parent agree there (the author left the committed value
 and F_head and F_parent agree there (the author's change did not move what wl-xcon
 writes). Then the difference was already there before the change, and only wl-xcon
 moved it. Exit 0 and a notice for that; exit 1 and the places for any other.
+
+First, and before any of that, the committed index must keep every `retired` entry the
+base's committed index holds: a retired name is never reused, and an index regenerated
+without `--against` the base's writes `retired: []` and forgets them. Exit 1, naming each.
 """
 
 from __future__ import annotations
@@ -47,6 +51,27 @@ def flatten(node, path=()):
     return {path: node}
 
 
+#: The command that regenerates the index from the library at the root of a checkout:
+#: always `--against` the base's committed index (main's, at the merge-base), so the names
+#: it retired stay retired. Leave `--against` off only for the first index, when main holds
+#: none.
+REGENERATE = ("wlx describe . --references <wl-xcon>/docs/references/library.bib "
+              "--against <(git show \"$(git merge-base HEAD origin/main)\":tasks/index.json)")
+
+
+def _retired_key(entry) -> tuple:
+    if not isinstance(entry, dict):
+        return (repr(entry),)
+    return entry.get("level"), entry.get("name"), entry.get("task", "")
+
+
+def dropped_retired(c_head, c_parent) -> list:
+    """Each `retired` entry of the base's committed index (`c_parent`) that the committed
+    index under test (`c_head`) does not hold, by level, name and (a config's) task."""
+    kept = {_retired_key(entry) for entry in c_head.get("retired", [])}
+    return [entry for entry in c_parent.get("retired", []) if _retired_key(entry) not in kept]
+
+
 def differing(a: dict, b: dict) -> set:
     missing = object()
     return {p for p in a.keys() | b.keys() if a.get(p, missing) != b.get(p, missing)}
@@ -72,10 +97,18 @@ def main(argv: list[str]) -> int:
     for path in argv[1:]:
         with open(path, encoding="utf-8") as handle:
             loaded.append(json.load(handle))
+    dropped = dropped_retired(loaded[0], loaded[2])
+    if dropped:
+        print(f"The committed index drops {len(dropped)} retired name(s) the base's index "
+              "holds, so they could be reused: it was regenerated without --against the base's "
+              f"index. Regenerate with `{REGENERATE}` and commit it:")
+        for entry in dropped[:40]:
+            print(f"  retired: {json.dumps(entry, sort_keys=True)}")
+        return 1
     mine, theirs = classify(*loaded)
     if mine:
         print("The committed index differs from a fresh one where this change reached "
-              f"({len(mine)} place(s)); regenerate it and commit it:")
+              f"({len(mine)} place(s)); regenerate it with `{REGENERATE}` and commit it:")
         for place in mine[:40]:
             print(f"  {place}")
         if len(mine) > 40:
@@ -84,15 +117,14 @@ def main(argv: list[str]) -> int:
     if theirs:
         print(f"::notice title=tasks/index.json is stale by wl-xcon's doing::wl-xcon main now "
               f"writes {len(theirs)} place(s) of the index differently, and this change did "
-              "not touch them. Not a failure. Regenerate with `wlx describe . --references "
-              "<wl-xcon>/docs/references/library.bib` and commit.")
+              f"not touch them. Not a failure. Regenerate with `{REGENERATE}` and commit.")
         for place in theirs[:40]:
             print(f"  wl-xcon only: {place}")
         return 0
     # check 1 failed, yet no place differs: the text differs (formatting, encoding), which
     # only a hand edit or another tool writes. Never wl-xcon's doing.
     print("The committed index holds the same content as a fresh one but not the same text; "
-          "regenerate it with `wlx describe`, never by hand.")
+          f"regenerate it with `{REGENERATE}`, never by hand.")
     return 1
 
 
