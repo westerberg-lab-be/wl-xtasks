@@ -26,5 +26,5 @@ PARADIGM = Paradigm(
     title="Search and attention",
     summary=SHARED,
     description=SHARED,
-    designed_by=("the PI",),
+    designed_by=("Jake Westerberg",),
 )

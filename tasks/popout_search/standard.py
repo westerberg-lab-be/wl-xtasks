@@ -15,6 +15,6 @@ CONFIG = Config(
     task="popout_search",
     title="Standard",
     purpose="The pop-out as designed: every setting starts at the task's own start.",
-    designed_by=("the PI",),
+    designed_by=("Jake Westerberg",),
     settings={},
 )

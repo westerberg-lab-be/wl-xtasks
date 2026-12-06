@@ -7,7 +7,7 @@
       "designConsiderations": "",
       "designDocuments": [],
       "designedBy": [
-        "the PI"
+        "Jake Westerberg"
       ],
       "file": "paradigms/search_and_attention.py",
       "knowledge": "",
@@ -26,7 +26,7 @@
       "configs": [
         {
           "designedBy": [
-            "the PI"
+            "Jake Westerberg"
           ],
           "file": "tasks/popout_search/standard.py",
           "name": "standard",
@@ -49,7 +49,7 @@
         }
       ],
       "designedBy": [
-        "the PI"
+        "Jake Westerberg"
       ],
       "eventCodes": [
         {

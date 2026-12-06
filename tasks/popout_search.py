@@ -655,7 +655,7 @@ TRAINING = Plan(
 TASK = Task(
     name="popout_search",
     title="Pop-out search",
-    designed_by=("the PI",),
+    designed_by=("Jake Westerberg",),
     design_documents=(
         "wl-xcon:docs/superpowers/specs/2026-11-07-popout-search-design.md",
         "wl-xcon:docs/superpowers/specs/2026-11-16-popout-revision-design.md",
