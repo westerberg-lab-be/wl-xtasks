@@ -43,8 +43,8 @@ trials move it").
 
 **The stages** (§3.3), the plan `training`: **Alone**, the odd one alone on the ring; **Fade-in**,
 four discs, the three distractors climbing from faint to the odd one's brightness on a staircase;
-**Crowd**, every disc at full, **at one number of discs**, `set_size`, a console setting (8 to
-start). **No staircase steps the number of discs** (the PI, 2026-12-06, on the pop-out's base
+**Crowd**, every disc at full, **at one number of discs**, `set_size`, a console setting (6 to
+start, the PI's). **No staircase steps the number of discs** (the PI, 2026-12-06, on the pop-out's base
 analyses: "the staircase should not be used for crowding the array"; Crowd shows one count "unless
 there is a task that has random array sizing"); until then Crowd stepped from 4 discs up to 12. In
 Fade-in a staircase steps three right harder, one wrong easier [@levitt1971transformed] (wl-xcon's
@@ -225,11 +225,10 @@ EVERY_PAIRING = POOL.number(list(POOL.choices))
 #: **The number of discs, the pop-out's own** (the PI, 2026-12-06: "the staircase should not be
 #: used for crowding the array"): the ring's `set_size`, in its place among the ring's settings,
 #: but read here as Crowd's one count, since Alone's one disc and Fade-in's four are their
-#: conditions' values and Crowd's condition gives none. **Its start, 8, is the builder's**: the PI
-#: set one count, not its number; 8 lies inside the 4 to 12 Crowd's staircase stepped over. The
-#: highest, 36, is the PI's, as the ring's own is. A person's live value overrides every stage's,
+#: conditions' values and Crowd's condition gives none. **Its start, 6, is the PI's** (2026-12-06,
+#: asked after his rule above). The highest, 36, is the PI's, as the ring's own is. A person's live value overrides every stage's,
 #: as any condition's value gives way to one (wl-xcon's engine spec §14.7).
-SET_SIZE = Param("set_size", unit="objects", low=1, high=36, start=8,
+SET_SIZE = Param("set_size", unit="objects", low=1, high=36, start=6,
                  why="a run builds every disc before its first frame, so a set size needs a "
                      "highest: 36, the PI's (2026-11-19)",
                  section="Stimuli/array",
