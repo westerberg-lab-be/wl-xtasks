@@ -86,6 +86,13 @@ there instead (the PI, 2026-10-08; wl-xcon's ADR-0010).
 - Config folders, `tasks/<task name>/<config name>.py`: a task's named starting points, one `Config`
   each (`standard.py` sets nothing). A config lists only the settings it sets and never a bounded
   or welfare-capped one (wl-xcon's `declarations.BOUNDED`); the console still edits every one.
+- `tasks/<task name>/analysis.toml`: the task's base analyses, in wl-xeval's declaration format
+  (its `docs/schemas/declaration.json`; wl-xeval's ask X1): the blocks its sessions are analyzed
+  with, when each runs (`offline` in wl-xeval, `online` in wl-xonline, or `both`), the expectations
+  a session is held to with each one's basis, and the flag settings. Data, read with `tomllib` and
+  never imported, and outside the task's hash (`describe` reads only `*.py`), so a threshold moves
+  no task or config version. Its expectations are the PI's to approve. `wlxe check` checks it; its
+  CI step waits on `wlxe check` reaching wl-xeval's `main`.
 - `designing.py`: `DESIGNING`, what has a design document and no file yet, so wl.works can show it
   before it is built; an entry leaves it in the commit that adds its file (check 7). Ideas live
   only in the PI's planner, never here.
