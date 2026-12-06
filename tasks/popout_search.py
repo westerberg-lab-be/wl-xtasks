@@ -38,17 +38,20 @@ left empty; **a distractor alone**, one disc in the distractor color; three catc
 answer is to keep looking at the fixation point for `catch_hold` after the go, paid as a correct
 trial is, and looking away is an error with the timeout ("An error, counted"). The fourth, **the
 odd one alone**, is a probe, scored as a search. A special trial follows its stage -- its pairing,
-its set size from the stage's staircase -- counts in the stage's bars, and never steps a staircase
-("Only normal trials move it").
+its set size the stage's -- counts in the stage's bars, and never steps a staircase ("Only normal
+trials move it").
 
 **The stages** (§3.3), the plan `training`: **Alone**, the odd one alone on the ring; **Fade-in**,
 four discs, the three distractors climbing from faint to the odd one's brightness on a staircase;
-**Crowd**, every disc at full, from 4 discs up to 12 on a staircase. Within a stage a staircase
-steps three right harder, one wrong easier [@levitt1971transformed] (wl-xcon's TSK-32, TSK-33);
-between stages the rig suggests a move and the trainer confirms or holds it: up at 80% right of
-the last 50 answers at the stage's hardest step, back below 50% of the last 50 (TSK-72). **The
-full task** (the revision's §5) is Crowd at its hardest, all 12 discs with the distractors at full,
-from every pairing.
+**Crowd**, every disc at full, **at one number of discs**, `set_size`, a console setting (8 to
+start). **No staircase steps the number of discs** (the PI, 2026-12-06, on the pop-out's base
+analyses: "the staircase should not be used for crowding the array"; Crowd shows one count "unless
+there is a task that has random array sizing"); until then Crowd stepped from 4 discs up to 12. In
+Fade-in a staircase steps three right harder, one wrong easier [@levitt1971transformed] (wl-xcon's
+TSK-32, TSK-33); between stages the rig suggests a move and the trainer confirms or holds it: up at
+75% right of the last 50 answers at the stage's hardest step (the PI, 2026-12-06: "change to 75%",
+from his 80% of 2026-11-07), back below 50% of the last 50 (TSK-72). **The full task** (the
+revision's §5) is Crowd with all 12 discs and the distractors at full, from every pairing.
 
 **The colors** (§3.2): wl-style's isoluminant blue, purple and red and the PI's green, held equal
 in macaque cone luminance at 15 cd/m² (`stimuli/isohue.json`, plain data; wl-xcon's COL-37). On
@@ -219,6 +222,24 @@ EVERY_PAIRING = POOL.number(list(POOL.choices))
 # are the library's shared parts (wl-xcon's paradigms design §5.12, step 1), each with its
 # settings, which stand in `params` below where they stood.
 
+#: **The number of discs, the pop-out's own** (the PI, 2026-12-06: "the staircase should not be
+#: used for crowding the array"): the ring's `set_size`, in its place among the ring's settings,
+#: but read here as Crowd's one count, since Alone's one disc and Fade-in's four are their
+#: conditions' values and Crowd's condition gives none. **Its start, 8, is the builder's**: the PI
+#: set one count, not its number; 8 lies inside the 4 to 12 Crowd's staircase stepped over. The
+#: highest, 36, is the PI's, as the ring's own is. A person's live value overrides every stage's,
+#: as any condition's value gives way to one (wl-xcon's engine spec §14.7).
+SET_SIZE = Param("set_size", unit="objects", low=1, high=36, start=8,
+                 why="a run builds every disc before its first frame, so a set size needs a "
+                     "highest: 36, the PI's (2026-11-19)",
+                 section="Stimuli/array",
+                 label="Number of discs",
+                 help="How many discs are on the ring in Crowd, the target included; Alone shows "
+                      "one and Fade-in four.",
+                 whole=True)
+#: The ring's settings in the ring's order, with the pop-out's own number of discs in its place.
+RING_SETTINGS = tuple(SET_SIZE if param.name == "set_size" else param for param in RING_PARAMS)
+
 #: **The normal search's array**: the target, the odd one, among `set_size - 1` distractors.
 ARRAY = ring()
 #: **The special kinds' arrays** (the revision's §4 table). **The lone kinds' `n=1` is fixed**:
@@ -359,12 +380,12 @@ params = [
     # a ring's hole, a hue, a saturation and a brightness (`parts/fixation.py`).
     *FIXATION_PARAMS,
     # **The array** (§3.1): the discs' size, its lowest open (a disc of 0° is refused where it
-    # is set); and the ring's radius, how many discs, its layouts and the target's place
-    # (`parts/ring.py`).
+    # is set); and the ring's radius, how many discs (the pop-out's own, `SET_SIZE`), its layouts
+    # and the target's place (`parts/ring.py`).
     Param("disc_size", unit="deg", start=1.0, section="Stimuli/array",
           label="Disc size",
           help="How wide each disc is, in degrees."),
-    *RING_PARAMS,
+    *RING_SETTINGS,
     # **The colors** (§3.2): the two looks each trial's pairing gives; their brightness at
     # full, cd/m² of macaque luminance ("15 cd/m² on every rig"), the color set file's own to
     # start, bounded as the fixation point's is (COL-29), its lowest open: at 0 or below a
@@ -406,12 +427,13 @@ params = [
           help="Pairs of a target color and a distractor color; each trial draws one of the pairs "
                "ticked.",
           whole=True),
-    # **The bars** (§3.4), one pair for every stage: up at 80% right of the last 50 answers
+    # **The bars** (§3.4), one pair for every stage: up at 75% right of the last 50 answers
     # at the stage's hardest step, back below 50% of the last 50 first answers ("80%
-    # correct, last 50 trials"; "Below 50% of the last 50"), each read at every judgment.
-    # **These and the staircases' settings keep both ends** (`PLANNED`): a bar is above 0, and
+    # correct, last 50 trials", and on 2026-12-06, with the pop-out's base analyses, "change to
+    # 75%"; "Below 50% of the last 50"), each read at every judgment.
+    # **These and the staircase's settings keep both ends** (`PLANNED`): a bar is above 0, and
     # each window keeps as many answers as its highest.
-    Param("move_up_bar", unit="fraction", low=0.5, high=1.0, start=0.8, why=PLANNED,
+    Param("move_up_bar", unit="fraction", low=0.5, high=1.0, start=0.75, why=PLANNED,
           section="Training/bars",
           label="Score to move up",
           help="The share of answers right at which the rig suggests moving up a stage.",
@@ -440,11 +462,11 @@ params = [
           help="How many answers a score may fall short of its bar before the rig withdraws "
                "its suggestion.",
           whole=True),
-    # **The staircases** (§3.4, "Automatic within a stage"): three right a level harder, one
-    # wrong a level easier, in both stages [@levitt1971transformed]; and each stage's step,
-    # the distractors by a tenth of full, the discs one at a time ("set size starts at 4, and
-    # finer steps"), the builder's (§7); a step is above 0. A step set so fine it makes no
-    # levels is warned of where it is set (`staircase-steps-unmade`).
+    # **The staircase** (§3.4, "Automatic within a stage"): three right a level harder, one
+    # wrong a level easier [@levitt1971transformed], in Fade-in only since the PI's rule of
+    # 2026-12-06 ("the staircase should not be used for crowding the array"); and its step, the
+    # distractors by a tenth of full, the builder's (§7); a step is above 0. A step set so fine
+    # it makes no levels is warned of where it is set (`staircase-steps-unmade`).
     Param("staircase_down", unit="answers", low=1, high=10, start=3, why=PLANNED,
           section="Training/staircases",
           label="Right in a row to step harder",
@@ -461,25 +483,15 @@ params = [
           help="How much the distractors brighten or dim per Fade-in level, as a percent of "
                "full.",
           percent=True),
-    Param("crowd_step", unit="objects", low=1, high=8, start=1, why=PLANNED,
-          section="Training/staircases",
-          label="Crowd disc step",
-          help="How many discs Crowd adds or takes away per level.",
-          whole=True),
-    # Each staircase's easiest level, where its stage starts faintest or fewest: the
-    # distractors at a tenth of full, four discs ("set size starts at 4"). Their hardest are
-    # the stages' own definitions (full brightness, all 12 discs), so they stay fixed below.
+    # The staircase's easiest level, where Fade-in starts faintest: the distractors at a tenth
+    # of full. Its hardest is the stage's own definition (full brightness), so it stays fixed
+    # below.
     Param("fade_in_floor", unit="fraction", low=0.0, high=1.0, start=0.1,
           section="Training/staircases",
           label="Faintest distractors in Fade-in",
           help="How faint the distractors are at Fade-in's easiest level, as a percent of "
                "full.",
           percent=True),
-    Param("crowd_floor", unit="objects", low=1, high=11, start=4, why=PLANNED,
-          section="Training/staircases",
-          label="Fewest discs in Crowd",
-          help="How many discs Crowd's easiest level shows.",
-          whole=True),
 ]
 
 
@@ -603,20 +615,22 @@ odd_one_alone = _structure(ODD_ALONE, SEARCHED, kind=SPECIAL_ODD_ONE_ALONE,
 
 #: **The stages** (§3.3, "Alone, Fade-in, Crowd"), easiest first. Each is one condition, worked
 #: until the trainer moves on; its own value -- one disc, four, the distractors at full -- a
-#: condition's, which a person's live value overrides. Each stage's bar is `move_up_bar` right of
-#: its last `move_up_window` answers at its hardest step ("80% correct, last 50 trials"; "Hardest
-#: step reached, 80% there"). The staircases' floors are settings, faint and four discs to start
-#: (`fade_in_floor`, `crowd_floor`), and so are their steps and counts; **their hardest ends stay
-#: fixed, 1.0 and 12**, since each is the stage's own definition of its hardest step -- the
-#: distractors at full, so the odd one differs by color alone; the ring at its twelve discs --
-#: which the bar to move up is judged at. Neither declares where it starts, so each starts, the
-#: first time the run enters its stage, at the level nearest the run's value of its setting, which
-#: the trainer picks at the run's start; **a stage the run returns to resumes at the level its
-#: staircase was at when the run left it** (the PI, 2026-11-08: "Pick up where it left"). Each
-#: names its hardest step in the trainer's words, which the prompt to move up says (the PI's
-#: sketch, §3.5). **Each condition's `target=1` is fixed**: a stage is one condition worked on
-#: until a person moves the run, its targets a minimum met at its first trial, so the number
-#: changes nothing a trainer could want.
+#: condition's, which a person's live value overrides. **Crowd's condition gives no number of
+#: discs**: Crowd shows the run's `set_size`, one count, a console setting (the PI, 2026-12-06:
+#: "the staircase should not be used for crowding the array"), so Crowd has no staircase and
+#: every one of its answers is at its hardest step. Each stage's bar is `move_up_bar` right of its
+#: last `move_up_window` answers at its hardest step ("80% correct, last 50 trials", changed on
+#: 2026-12-06 to 75%: "change to 75%"; "Hardest step reached, 80% there"). Fade-in's staircase's
+#: floor is a setting, faint to start (`fade_in_floor`), and so are its step and counts; **its
+#: hardest end stays fixed, 1.0**, since it is the stage's own definition of its hardest step --
+#: the distractors at full, so the odd one differs by color alone -- which the bar to move up is
+#: judged at. It declares no start, so it starts, the first time the run enters Fade-in, at the
+#: level nearest the run's value of its setting, which the trainer picks at the run's start; **a
+#: stage the run returns to resumes at the level its staircase was at when the run left it** (the
+#: PI, 2026-11-08: "Pick up where it left"). It names its hardest step in the trainer's words,
+#: which the prompt to move up says (the PI's sketch, §3.5). **Each condition's `target=1` is
+#: fixed**: a stage is one condition worked on until a person moves the run, its targets a minimum
+#: met at its first trial, so the number changes nothing a trainer could want.
 UP = (P("move_up_bar"), P("move_up_window"))
 STEPPED = {"down": P("staircase_down"), "up": P("staircase_up")}
 TRAINING = Plan(
@@ -632,24 +646,19 @@ TRAINING = Plan(
                 hardest="the distractors are at full brightness",
             ),
         ),
-        Block(
-            "Crowd",
-            [Condition("crowd", {"distractor_fraction": 1.0}, target=1)],
-            criterion=UP,
-            staircase=Staircase("set_size", Steps(P("crowd_floor"), 12, P("crowd_step")),
-                                **STEPPED,
-                                hardest="the ring holds all 12 discs"),
-        ),
+        Block("Crowd", [Condition("crowd", {"distractor_fraction": 1.0}, target=1)],
+              criterion=UP),
     ],
     # "Rig suggests, trainer confirms"; back below `move_back_bar` of the last `move_back_window`
     # ("Below 50% of the last 50"); each suggestion standing until its bar is missed by more than
     # `suggestion_margin` answers ("Stay up until 3 below", the PI, 2026-11-08).
     order=ByCriterion(fall_back=(P("move_back_bar"), P("move_back_window")), confirm=True,
                       margin=P("suggestion_margin")),
-    # **The full task** (the revision's §5, the controller's reading, which the PI checks): Crowd at
-    # its hardest -- its staircase held at its last level, all 12 discs, and its condition's
-    # distractors at full -- from every pairing.
-    full=FullTask("Crowd", {"pairings": EVERY_PAIRING}),
+    # **The full task** (the revision's §5, the controller's reading, which the PI checks): Crowd
+    # with all 12 discs and its condition's distractors at full, from every pairing. Since Crowd
+    # lost its staircase (the PI, 2026-12-06), whose last level gave the 12 discs, the full task
+    # gives them itself, as the revision's §5 says ("all 12 discs").
+    full=FullTask("Crowd", {"pairings": EVERY_PAIRING, "set_size": 12}),
 )
 
 TASK = Task(
@@ -724,7 +733,8 @@ TASK = Task(
             "more discs are more to look past while the animal learns the target; once it finds "
             "the target by color, a denser ring can make it stand out more, as in a trained "
             "pop-out search"), overrides=(
-            "a training stage: Crowd adds discs as its harder steps (the PI, 2026-11-07)")),
+            "a training stage: Alone shows one disc and Fade-in four, Crowd the number set (the "
+            "PI, 2026-11-07 and 2026-12-06)")),
         "distractor_fraction": Meaning(EXPECTED, STIMULUS, raising=HARDER, note=(
             "dimmer distractors let the target stand out by brightness; at the target's "
             "brightness they match its luminance and it differs by color alone. An animal "
@@ -790,14 +800,8 @@ TASK = Task(
             "how many wrong in a row step the staircase easier, between trials")),
         "fade_in_step": Meaning(NOT_DIFFICULTY, NEITHER, note=(
             "how far apart Fade-in's levels are; the level the staircase gives is the difficulty")),
-        "crowd_step": Meaning(NOT_DIFFICULTY, NEITHER, note=(
-            "how many discs apart Crowd's levels are; the level the staircase gives is the "
-            "difficulty")),
         "fade_in_floor": Meaning(NOT_DIFFICULTY, NEITHER, note=(
             "where Fade-in's staircase starts at its faintest; the level the staircase gives is the "
-            "difficulty")),
-        "crowd_floor": Meaning(NOT_DIFFICULTY, NEITHER, note=(
-            "how few discs Crowd's staircase starts at; the level the staircase gives is the "
             "difficulty")),
     },
     # The rig fixes the head, as the lab's other rig tasks need it.

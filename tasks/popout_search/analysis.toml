@@ -3,9 +3,11 @@
 # declaration (format 1; its `wl_xeval/declaration.py`, exported as its
 # `docs/schemas/declaration.json`).
 #
-# **A PROPOSAL, NOT YET APPROVED.** Every value below is the builder's proposal (wl-xeval's plan,
-# Task 13) until the PI approves it, except the live panels (PI 2026-12-06, live panels) and the
-# stage bar (his rule of 2026-11-07). Nothing here merges before his answer.
+# **Approved by the PI on 2026-12-06** (wl-xeval's plan, Task 13, Step 5, his answers in the UI):
+# he changed the stage bar to 75%, kept `catches_held` and `rig_agrees`, dropped `staircase_tracks`,
+# `popout_flat`, `few_anticipations` and `fixation_holds`, kept the flag settings and the six metrics
+# they watch, and ruled that Crowd shows one number of discs with no staircase on it. Values he did
+# not set are labeled the builder's or engineering where they stand.
 #
 # This file is data, outside the task's hash: wl-xcon's `describe` reads only `tasks/*.py` and
 # `tasks/*/*.py`, so a change here moves no task or config version. Its own version is the hash of
@@ -17,16 +19,17 @@
 format = 1
 task = "popout_search"
 title = "Pop-out search: base analyses"
-designed_by = ["builder"]   # the PI's name joins when he approves the expectations
+designed_by = ["Jake Westerberg"]   # the PI, who approved this file's expectations on 2026-12-06
 
 # How a session is compared with the animal's recent ones, for every block (a robust z over the
-# same block version's past values). The builder's engineering defaults, for the PI to approve.
+# same block version's past values). The builder's engineering defaults, kept by the PI on 2026-12-06.
 [flags]
 window = 10             # the last 10 sessions on this task are compared
 threshold = 3.0         # a robust z (1.4826 x MAD) beyond 3 is flagged
 min_sessions = 5        # with fewer than 5 past sessions, nothing is flagged
-# The metrics watched: accuracy, fixation breaks, speed, the session's size, and the eye's two
-# state measures (microsaccade rate and pupil size during the hold before the go).
+# The metrics watched, all six kept by the PI on 2026-12-06: accuracy, fixation breaks, speed, the
+# session's size, and the eye's two state measures (microsaccade rate and pupil size during the hold
+# before the go).
 watch = [
     "behavior_summary.percent_correct",
     "behavior_summary.share_fixation_break",
@@ -53,9 +56,9 @@ by = ["condition", "target_place"]   # rows the condition, columns the target's 
 # Percent correct over the answered trials and over the last 50, the share of each way of not
 # answering, and the count of each outcome (its `by_outcome` table): live, with its last-50 percent
 # correct, and after the session (PI 2026-12-06, live panels). Its `correct` (correct,
-# correct_reject) and `answered` (the target, distractor and withhold families, with abort,
-# target_break and catch_break) are wl-xeval's defaults, from wl-xcon's outcome families, left
-# unwritten so they read as the defaults.
+# correct_reject) and `answered` (the target, distractor and withhold families, with target_break
+# and catch_break; not abort, the PI's rule of 2026-12-06, which wl-xeval's default carries) are
+# wl-xeval's defaults, left unwritten so they read as the defaults.
 [[blocks]]
 name = "behavior_summary"
 when = "both"
@@ -66,12 +69,14 @@ by = ["block_type", "trial_kind"]   # by stage, and normal against each special 
 # ---- After the session ---------------------------------------------------------------------------
 
 # Reaction times from wl-preproc's offline saccade detections, beside the rig's own scoring.
-# **Not live.** The PI chose live reaction times from the rig's own scoring (PI 2026-12-06, live
+# **Not live yet.** The PI chose live reaction times from the rig's own scoring (PI 2026-12-06, live
 # panels), but wl-xeval's check refuses this block as "online" or "both": it needs the session's
 # event codes and eye events, and the live line wl-xonline reads is the rig's trial record, which
 # carries neither event times nor a reaction time (wl-xcon's `record.py`, `SessionRecord.trial`).
-# It runs offline until a live source carries the go and the rig's saccade onset (wl-xonline's
-# plan, "Event times in the trial stream"), or the trial record carries the rig's reaction time.
+# On 2026-12-06 the PI chose to add the rig's own reaction time to each trial line, so a live panel
+# can read it: a wl-xcon backlog item, to be filed by wl-xeval's build coordinator. This block stays
+# offline until then. No slope over the number of discs is drawn: Crowd shows one count (the PI,
+# 2026-12-06), so there is no set size to take one over.
 [[blocks]]
 name = "reaction_times"
 when = "offline"
@@ -79,26 +84,27 @@ when = "offline"
 go_code = 4139          # GO_CUE: the fixation point takes its act look, and the reaction time runs from it
 rig_onset_code = 4098   # SACCADE_ONSET: the rig's own scoring of the saccade's start, compared with the offline one
 by = ["block_type", "set_size", "odd_color"]   # by stage, discs drawn, and the target's color
-slope_by = "set_size"                          # reaction time against the number of discs
-slope_where = { block_type = "Crowd" }         # in Crowd only, where every disc is at full
 max_rt_s = 1.0          # the task's `response_deadline` start: no answer is looked for after it
-floor_s = 0.080         # the anticipation floor `few_anticipations` holds to (the builder's; UNVERIFIED)
 
-# The furthest stage reached, each staircase's path, reversals and settled value, and percent
-# correct over the stepped trials. The stages and the setting each stage's staircase steps are the
-# task's own plan `training` (`tasks/popout_search.py`, TRAINING).
+# The furthest stage reached, Fade-in's staircase's path, reversals and settled value (Levitt's
+# estimate, the PI's choice of 2026-12-06), and percent correct over the stepped trials. The stages
+# and the setting the staircase steps are the task's own plan `training` (`tasks/popout_search.py`,
+# TRAINING). Its `skip_reversals` and `min_reversals` are left at wl-xeval's defaults.
 [[blocks]]
 name = "staircase"
 [blocks.settings]
 stages = ["Alone", "Fade-in", "Crowd"]   # easiest first, the task's stages
-variables = { "Fade-in" = "distractor_fraction", Crowd = "set_size" }   # Alone has no staircase
+# Fade-in alone: no staircase steps Crowd's number of discs (the PI, 2026-12-06: "the staircase
+# should not be used for crowding the array"), and Alone has none.
+variables = { "Fade-in" = "distractor_fraction" }
 
 # Trials, runs, run time, the fluid commanded (not delivered, the PI's rule of 2026-10-18), the rate,
 # a person's acts and pauses. Its one setting, `bin_s`, is left at wl-xeval's default.
 [[blocks]]
 name = "session_stats"
 
-# Microsaccades and the pupil in two epochs, both on the go (GO_CUE, 4139):
+# Microsaccades and the pupil in two epochs, both on the go (GO_CUE, 4139), from 0.5 s before it to
+# 1.0 s after it, an engineering default the PI kept on 2026-12-06:
 # - `fixation`, the half second before the go: the metrics (microsaccade rate and size) read this
 #   first epoch, and it is each trial's pupil baseline. `go_delay` starts at 0, so the discs and
 #   the go are one frame and this is the hold on the fixation point before the discs; 0.5 s sits
@@ -129,52 +135,18 @@ series = [
     "session_stats.total_trials",
 ]
 
-# ---- Expectations (each the builder's proposal until the PI approves it) -------------------------
+# ---- Expectations (the PI's approval of 2026-12-06) ----------------------------------------------
+# He dropped four the builder proposed: staircase_tracks (no staircase steps Crowd's discs),
+# popout_flat (Crowd shows one count, so there is no slope), few_anticipations and fixation_holds.
 
-# The stage's bar to move up: the PI's own rule.
+# The stage's bar to move up: the PI's own rule, changed on 2026-12-06 from his 80% of 2026-11-07.
 [[expectations]]
 id = "stage_bar"
 metric = "behavior_summary.percent_correct_last_n"
-at_least = 0.80
+at_least = 0.75
 min_n = 50
-basis = "pi 2026-11-07: 80% correct, last 50 trials"
-note = "The stage's bar to move up: the last 50 answers (the pop-out design's section 3.4; the task's move_up_bar and move_up_window)."
-
-# A 3-down/1-up staircase converges near 79% correct; the band around it is the builder's.
-[[expectations]]
-id = "staircase_tracks"
-metric = "staircase.percent_correct_stepped"
-at_least = 0.70
-at_most = 0.88
-min_n = 30
-basis = "[@levitt1971transformed; @garciaperez1998forcedchoice]"
-note = "A transformed up-down rule converges where a down sequence has probability 0.5, near 79% for three-down/one-up (Levitt 1971, Sec. II.B; Table I, p. 471). The 0.70-0.88 band and 30 trials are the builder's. Caveat: with equal steps, where a staircase settles depends on its steps (Garcia-Perez 1998)."
-
-# In Crowd the odd color pops out, so reaction time does not grow with the number of discs.
-[[expectations]]
-id = "popout_flat"
-metric = "reaction_times.slope_s_per_item"
-at_least = -0.010
-at_most = 0.010
-basis = "[@treisman1980featureintegration; @bravo1992role]"
-note = "A target defined by one feature is found by parallel search (Treisman and Gelade 1980, pp. 101, 107); an odd color's detection time stays flat with set size (Bravo and Nakayama 1992, abstract). The +-10 ms per disc is the builder's."
-
-# Few saccades too fast to be an answer to the discs. UNVERIFIED: the 80 ms floor is not cited.
-[[expectations]]
-id = "few_anticipations"
-metric = "reaction_times.share_below_floor"
-at_most = 0.05
-basis = "engineering: the builder's proposal for the PI, UNVERIFIED: at most 5% of reaction times under an 80 ms floor (reaction_times.floor_s); no paper in the library gives 80 ms as a floor"
-note = "Fischer and Boch 1983 (abstract, p. 21; PubMed 6402272) report macaque express saccades of 70-80 ms after a target's onset in a gap task, as answers, not anticipations; the full text was not reachable. So the paper is not cited for the floor: the floor and the 5% are for the PI to set or drop."
-
-# Few breaks of fixation before the go. The value is the builder's, for the PI to set as his rule.
-[[expectations]]
-id = "fixation_holds"
-metric = "behavior_summary.share_fixation_break"
-at_most = 0.20
-min_n = 50
-basis = "engineering: the builder's proposal, for the PI to set as his rule (no paper): at most 20% of trials end in a fixation break, over at least 50 trials"
-note = "Proposed as the PI's rule. The 20% and the 50 trials are the builder's."
+basis = "pi 2026-12-06: change to 75%"
+note = "The stage's bar to move up: 75% right of the last 50 answers. His rule of 2026-11-07 was '80% correct, last 50 trials' (the pop-out design's section 3.4); on 2026-12-06 he changed it to 75%, and the task's move_up_bar moved with it. The 50 answers are his rule's, the task's move_up_window."
 
 # When catch trials ran, the animal kept looking at the fixation point on most of them.
 [[expectations]]
@@ -182,8 +154,8 @@ id = "catches_held"
 metric = "behavior_summary.percent_correct_reject"
 at_least = 0.70
 min_n = 20
-basis = "engineering: the builder's proposal, for the PI to set as his rule (no paper): at least 70% of answered catches held, over at least 20 catches"
-note = "Proposed as the PI's rule. The 70% and the 20 catches are the builder's."
+basis = "pi 2026-12-06: keep (the proposal he kept: at least 70% of answered catches held, over at least 20 catches)"
+note = "The builder proposed 70% over at least 20 catches; the PI kept it on 2026-12-06 as his rule. His answer was to keep it; the words in parentheses are the proposal, not his."
 
 # The rig's online scoring and wl-preproc's offline detection agree on when the saccade started.
 [[expectations]]
@@ -192,4 +164,4 @@ metric = "reaction_times.share_disagree"
 at_most = 0.10
 min_n = 30
 basis = "engineering: a data-quality check on the rig's control loop, not science: at most 10% of compared trials disagree by more than reaction_times.disagree_s"
-note = "The 10% and the 30 trials are the builder's."
+note = "The 10% and the 30 trials are the builder's, kept by the PI on 2026-12-06."
