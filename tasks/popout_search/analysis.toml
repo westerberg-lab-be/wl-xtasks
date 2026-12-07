@@ -7,7 +7,10 @@
 # he changed the stage bar to 75%, kept `catches_held` and `rig_agrees`, dropped `staircase_tracks`,
 # `popout_flat`, `few_anticipations` and `fixation_holds`, kept the flag settings and the six metrics
 # they watch, and ruled that Crowd shows one number of discs with no staircase on it. Values he did
-# not set are labeled the builder's or engineering where they stand.
+# not set are labeled the builder's or engineering where they stand. **On 2026-12-07** (wl-xeval build
+# 1's final review) he ruled that answers are scored as the rig's bar scores them, no response wrong
+# and a break on a catch trial a failure, and that the stage bar counts only the current stage's
+# answers at its hardest step: `stage_bar` reads the staircase block's stage bar since.
 #
 # This file is data, outside the task's hash: wl-xcon's `describe` reads only `tasks/*.py` and
 # `tasks/*/*.py`, so a change here moves no task or config version. Its own version is the hash of
@@ -56,9 +59,11 @@ by = ["condition", "target_place"]   # rows the condition, columns the target's 
 # Percent correct over the answered trials and over the last 50, the share of each way of not
 # answering, and the count of each outcome (its `by_outcome` table): live, with its last-50 percent
 # correct, and after the session (PI 2026-12-06, live panels). Its `correct` (correct,
-# correct_reject) and `answered` (the target, distractor and withhold families, with target_break
-# and catch_break; not abort, the PI's rule of 2026-12-06, which wl-xeval's default carries) are
-# wl-xeval's defaults, left unwritten so they read as the defaults.
+# correct_reject) and `answered` are wl-xeval's defaults, left unwritten so they read as the
+# defaults. `answered` scores answers as the rig's bar does: the target, distractor and withhold
+# families, with abort (the PI, 2026-12-06: "Count it as wrong"), no_response (the PI, 2026-12-07:
+# wrong, as the rig counts it), target_break, and catch_break, which the PI ruled a failure on
+# 2026-12-07 though the rig ignores it today (his "mistake on the rig", which wl-xcon is to change).
 [[blocks]]
 name = "behavior_summary"
 when = "both"
@@ -87,9 +92,11 @@ by = ["block_type", "set_size", "odd_color"]   # by stage, discs drawn, and the 
 max_rt_s = 1.0          # the task's `response_deadline` start: no answer is looked for after it
 
 # The furthest stage reached, Fade-in's staircase's path, reversals and settled value (Levitt's
-# estimate, the PI's choice of 2026-12-06), and percent correct over the stepped trials. The stages
-# and the setting the staircase steps are the task's own plan `training` (`tasks/popout_search.py`,
-# TRAINING). Its `skip_reversals` and `min_reversals` are left at wl-xeval's defaults.
+# estimate, the PI's choice of 2026-12-06), percent correct over the stepped trials, and the stage
+# bar: the rig's bar to move up, the current stage's last 50 answers at its hardest step (the PI,
+# 2026-12-07). The stages, the setting the staircase steps and its hardest step are the task's own
+# plan `training` (`tasks/popout_search.py`, TRAINING). Its `skip_reversals` and `min_reversals`
+# are left at wl-xeval's defaults.
 [[blocks]]
 name = "staircase"
 [blocks.settings]
@@ -97,6 +104,11 @@ stages = ["Alone", "Fade-in", "Crowd"]   # easiest first, the task's stages
 # Fade-in alone: no staircase steps Crowd's number of discs (the PI, 2026-12-06: "the staircase
 # should not be used for crowding the array"), and Alone has none.
 variables = { "Fade-in" = "distractor_fraction" }
+# Fade-in's hardest step: its staircase's fixed end, the distractors at full (`Steps(..., 1.0, ...)`),
+# a larger fraction harder. Alone and Crowd have no staircase, so every answer there is at its
+# hardest step.
+hardest = { "Fade-in" = { value = 1.0, harder = "higher" } }
+bar_n = 50   # the task's `move_up_window` start: the stage bar's 50 answers
 
 # Trials, runs, run time, the fluid commanded (not delivered, the PI's rule of 2026-10-18), the rate,
 # a person's acts and pauses. Its one setting, `bin_s`, is left at wl-xeval's default.
@@ -139,14 +151,15 @@ series = [
 # He dropped four the builder proposed: staircase_tracks (no staircase steps Crowd's discs),
 # popout_flat (Crowd shows one count, so there is no slope), few_anticipations and fixation_holds.
 
-# The stage's bar to move up: the PI's own rule, changed on 2026-12-06 from his 80% of 2026-11-07.
+# The stage's bar to move up: the PI's own rule, changed on 2026-12-06 from his 80% of 2026-11-07,
+# read as the rig reads it (the PI, 2026-12-07): only the current stage's answers at its hardest step.
 [[expectations]]
 id = "stage_bar"
-metric = "behavior_summary.percent_correct_last_n"
+metric = "staircase.percent_correct_stage_bar"
 at_least = 0.75
 min_n = 50
 basis = "pi 2026-12-06: change to 75%"
-note = "The stage's bar to move up: 75% right of the last 50 answers. His rule of 2026-11-07 was '80% correct, last 50 trials' (the pop-out design's section 3.4); on 2026-12-06 he changed it to 75%, and the task's move_up_bar moved with it. The 50 answers are his rule's, the task's move_up_window."
+note = "The stage's bar to move up: 75% right of the current stage's last 50 answers at its hardest step. His rule of 2026-11-07 was '80% correct, last 50 trials' at the hardest step (the pop-out design's section 3.4); on 2026-12-06 he changed it to 75%, and the task's move_up_bar moved with it. The 50 answers are his rule's, the task's move_up_window. On 2026-12-07 he ruled that it counts only the current stage's answers at its hardest step, as the rig's bar does; no response and a break on a catch trial count as wrong."
 
 # When catch trials ran, the animal kept looking at the fixation point on most of them.
 [[expectations]]
