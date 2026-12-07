@@ -76,6 +76,29 @@ goals 5, 6 and 8; the PI, 2026-11-19: "descriptions are too long ... what are pa
 necessary whole numbers (set size), there should not be a decimal option for entry", and "One box
 after Timing").
 
+**Revised after the PI's try-out of the setting drawings** on 2026-11-27 (wl-xcon's
+`docs/superpowers/specs/2026-11-27-drawings-tryout-revision-design.md`, approved that day, "Go
+ahead", and his answers of 2026-11-28 in the UI; wl-xcon's TSK-81). Of his six asks -- general
+names, two array settings, twin settings, an Explanations switch, a collapsible Log, and the
+pairings redrawn as a color is chosen -- the first three are this file's: **the labels and help
+say "target"** where they said "odd disc" or "odd one" ("Rename in the task"), the setting names
+kept, since the record and the console key on them; **"Array layouts"** (`array_rotation`) is
+where the ring's first disc sits, a person setting a list of turns on its card, and it **starts as
+the whole circle, drawn each trial as before** (the PI's answer of 2026-11-28 on the revision's
+review, "Whole circle to start", which takes back his answer 1's fixed turn 0°: the ring turns
+anywhere each trial until he sets a list, 0 and 45 say); **"Target position"** is two settings
+read by every ring of `set_size` discs (wl-xcon's `Array.place`, TSK-82), "any", the target placed
+each trial among the ring's own discs with equal chance, or a chosen position, one past the ring
+falling back to "any" with a warning (the PI's answer 2) and every position allowed (his answer
+4), the lone kinds' one disc its place 0; and **"Target
+brightness"** (`target_fraction`) twins "Distractor brightness", each a percent of "Color
+brightness", 100% to start, the Fade-in staircase still stepping the distractors'. The twins
+audited (the PI's rule: "target/distractor settings should always have the equivalent setting for
+the other"): the colors, the brightnesses and the two alone kinds are pairs; the target's hold and
+its bound have none, a look landing on a distractor being an error at once (his answer 3); the two
+catches are two kinds, not twins; and the target's position has none, the distractors filling
+every other place.
+
 Positions and sizes are degrees of visual angle at their place (the PI, 2026-10-19). Its event
 codes are wl-xcon's `tasks/allocation.py`'s, until this repository publishes one.
 """
@@ -84,7 +107,9 @@ from pathlib import Path
 
 from wl_xcon.photometry import ColorSet, ColorSetLight
 from wl_xcon.task import (
+    ANY_PLACE,
     BACKGROUND,
+    CHOSEN_PLACE,
     CLEAR_CUT,
     CRITERION,
     EASIER,
@@ -147,15 +172,17 @@ ISOHUE = ColorSet.load(Path(__file__).resolve().parents[1] / "stimuli" / "isohue
 #: Their names, in the file's order: blue, purple, red, green.
 COLORS = tuple(ISOHUE.colors)
 
-#: The odd one: a `disc_size` disc (1° to start) at the set's full luminance, `color_luminance`
-#: (15 cd/m² to start, the file's own).
+#: The target, the odd one: a `disc_size` disc (1° to start) at `target_fraction` of the set's
+#: luminance at full, `color_luminance` (15 cd/m² to start, the file's own): at full to start, as
+#: it was before "Target brightness" was its own setting (the drawings' try-out revision).
 ODD = {
     color: Disc(size=P("disc_size"),
-                color=ColorSetLight(ISOHUE, color, luminance=P("color_luminance")))
+                color=ColorSetLight(ISOHUE, color, fraction=P("target_fraction"),
+                                    luminance=P("color_luminance")))
     for color in COLORS
 }
-#: A distractor: a disc as large at `distractor_fraction` of it, faint to full in Fade-in, full in
-#: Crowd.
+#: A distractor: a disc as large at `distractor_fraction` of the set's luminance at full, faint to
+#: full in Fade-in, full in Crowd.
 AMONG = {
     color: Disc(size=P("disc_size"),
                 color=ColorSetLight(ISOHUE, color, fraction=P("distractor_fraction"),
@@ -215,10 +242,20 @@ FIX = Stimulus("fix", at=(0.0, 0.0), looks=P("fix_look"))
 
 
 def _ring(*, n: object = P("set_size"), looks: object = P("odd_color"),
-          among: object = P("distractor_color"), found_by: str = "look") -> Stimulus:
+          among: object = P("distractor_color"), found_by: str = "look",
+          placed: bool = True) -> Stimulus:
     """**The ring** (§3.1): discs `disc_size` across (1° to start) on a true circle `ring_radius`
-    from fixation (8° to start), the odd one object 0 and the ring turned to a new direction every
-    trial, so the odd one is anywhere on it. Every kind of trial's array is a stimulus named
+    from fixation (8° to start), its first disc at the layout's turn, `array_rotation` (drawn over
+    the whole circle each trial to start, `TASK.draws`; a list or a range a person sets on its
+    card), so a ring of one disc, the Alone stage's and the lone kinds', sits anywhere on the
+    circle; and **the target placed on it by "Target position"** (the drawings' try-out
+    revision): at "any" (`target_place`, to start) each trial among the ring's own discs with
+    equal chance, so the target is any of the layout's discs; at
+    "chosen" at `target_position`, counted from 0 at the first disc, counterclockwise, one past the
+    ring falling back to "any" (wl-xcon's `Array.place`). **The lone kinds' one disc is place 0,
+    unplaced** (`placed` false): a ring of one has no other place, and placed it would warn a
+    chosen position past its ring (`target-place-past-ring`) for every position but 0, whatever
+    the kinds' shares. Every kind of trial's array is a stimulus named
     `search`, so the windows, the choice and the record read one name. **At the starts**, twelve
     discs on the 8° ring are 4.13° apart, so their 1.5° windows never overlap. **At other values
     they can**: on the 8° ring windows wider than 2.06° would, and on a 4° ring twelve discs are
@@ -237,23 +274,27 @@ def _ring(*, n: object = P("set_size"), looks: object = P("odd_color"),
         looks=Array(
             n=n,
             radius=P("ring_radius"),
-            target=0,
+            # The target's place, read by every ring of `set_size` discs, so a catch's empty or
+            # absent target sits where the search's target would (the drawings' try-out revision).
+            target=P("target_position") if placed else 0,
             looks=looks,
             among=among,
             phase=P("array_rotation"),
             found_by=found_by,
+            place=P("target_place") if placed else None,
         ),
     )
 
 
-#: **The normal search's array**: the odd one among `set_size - 1` distractors.
+#: **The normal search's array**: the target, the odd one, among `set_size - 1` distractors.
 ARRAY = _ring()
 #: **The special kinds' arrays** (the revision's §4 table). **The lone kinds' `n=1` is fixed**:
-#: each kind is defined as one disc ("Either, as two kinds"), so no number a trainer sets.
+#: each kind is defined as one disc ("Either, as two kinds"), so no number a trainer sets, and its
+#: one disc is the target's place, 0, with no place to choose.
 ABSENT = _ring(looks=P("distractor_color"), found_by="none")
 EMPTY_PLACE = _ring(looks=Blank(), found_by="none")
-DISTRACTOR_ALONE = _ring(n=1, looks=P("distractor_color"), found_by="none")
-ODD_ALONE = _ring(n=1)
+DISTRACTOR_ALONE = _ring(n=1, looks=P("distractor_color"), found_by="none", placed=False)
+ODD_ALONE = _ring(n=1, placed=False)
 
 #: The event codes this task strobes, from wl-xcon's `tasks/allocation.py`.
 FIX_ON, SACCADE_ONSET, TARGET_ACQUIRED, ABORT_NO_FIXATION = 4096, 4098, 4099, 4100
@@ -319,9 +360,12 @@ params = [
           label="Time to answer",
           help="How long the animal has, once the fixation point says go, to start its look "
                "away from the center."),
+    # Said for the target, as every label is since the drawings' try-out revision (the PI,
+    # 2026-11-27: "too task specific ... e.g. hold target"); no distractor twin, since a look
+    # landing on a distractor is an error at once (his answer 3 of 2026-11-28).
     Param("target_hold", unit="s", low=0.0, start=0.3,
-          label="Hold on the odd disc",
-          help="How long the animal keeps looking at the odd disc to earn its reward."),
+          label="Target hold",
+          help="How long the animal keeps looking at the target to earn its reward."),
     Param("timeout", unit="s", low=0.0, start=2.0,
           label="Timeout after an error",
           help="How long the screen stays blank after an error, with no reward."),
@@ -352,12 +396,12 @@ params = [
           label="Saccade landing limit",
           help="How long the rig waits for the look away from the center to land before scoring "
                "it as empty space."),
-    # The hold on the odd disc's, the controller's (TSK-75), likewise.
+    # The hold on the target's, the controller's (TSK-75), likewise.
     Param("target_hold_limit", unit="s", low=0.0, start=3.0, section="Timing/bounds",
-          label="Odd disc hold limit",
-          help="How long the rig waits for a hold on the odd disc to complete before ending the "
+          label="Target hold limit",
+          help="How long the rig waits for a hold on the target to complete before ending the "
                "trial as no response."),
-    # A catch's hold's, as the odd disc's (the revision's plan).
+    # A catch's hold's, as the target's (the revision's plan).
     Param("catch_hold_limit", unit="s", low=0.0, start=3.0, section="Timing/bounds",
           label="Catch hold limit",
           help="How long the rig waits for a catch trial's hold to complete before ending the "
@@ -365,7 +409,9 @@ params = [
     # **Special trials** (the revision's §4; the PI, 2026-11-16, "A percentage per kind"): each
     # kind's percentage of trials, 0 to start, whole (the console interface design's goal 6);
     # past 100 together is warned where it is set (`specials-over-100`). And the catch's hold
-    # after the go, 0.5 s (the revision's §6), a time a person may draw.
+    # after the go, 0.5 s (the revision's §6), a time a person may draw. Each kind's name keeps the
+    # setting's ("odd place", "odd one"); its label says "target" since the drawings' try-out
+    # revision.
     Param("target_absent_percent", unit="percent", low=0, high=100, start=0, why=SHARE,
           section="Special trials",
           label="Target absent trials",
@@ -373,9 +419,9 @@ params = [
           whole=True),
     Param("odd_place_empty_percent", unit="percent", low=0, high=100, start=0, why=SHARE,
           section="Special trials",
-          label="Odd place empty trials",
-          help="The percent of trials with the distractors only, the odd disc's place left "
-               "empty, a catch trial.",
+          label="Target place empty trials",
+          help="The percent of trials with the distractors only, the target's place left empty, "
+               "a catch trial.",
           whole=True),
     Param("distractor_alone_percent", unit="percent", low=0, high=100, start=0, why=SHARE,
           section="Special trials",
@@ -385,8 +431,8 @@ params = [
           whole=True),
     Param("odd_one_alone_percent", unit="percent", low=0, high=100, start=0, why=SHARE,
           section="Special trials",
-          label="Odd disc alone trials",
-          help="The percent of trials with the odd disc alone, scored as a search.",
+          label="Target alone trials",
+          help="The percent of trials with the target alone, scored as a search.",
           whole=True),
     Param("catch_hold", unit="s", low=0.0, start=0.5, section="Special trials",
           label="Catch hold",
@@ -466,8 +512,7 @@ params = [
     # is set), and the ring's radius, a distance, which below 0 cannot be; how many discs, one
     # in Alone, four in Fade-in, Crowd's staircase from 4 to 12, up to 36 by hand, a highest
     # kept since a run builds every disc before its first frame (wl-xcon's `unbounded-set-size`
-    # refuses a set size without one); and the ring's direction, turned anew every trial
-    # (`TASK.draws`), written from 0 to 360.
+    # refuses a set size without one); and the ring's layouts, its turn, written from 0 to 360.
     Param("disc_size", unit="deg", start=1.0, section="Stimuli/array",
           label="Disc size",
           help="How wide each disc is, in degrees."),
@@ -479,25 +524,50 @@ params = [
               "highest: 36, the PI's (2026-11-19)",
           section="Stimuli/array",
           label="Number of discs",
-          help="How many discs are on the ring, the odd one included.",
+          help="How many discs are on the ring, the target included.",
           whole=True),
+    # **"Array layouts"** (the drawings' try-out revision; the PI, 2026-11-27: "I don't understand
+    # odd disc direction"): where the ring's first disc sits, its name kept, which the record and
+    # wl-preproc read. **Drawn over the whole circle to start** (`TASK.draws`; the PI, 2026-11-28,
+    # on the revision's review: "Whole circle to start"), as before the revision; a person sets a
+    # list of turns, 0 and 45 say, or a range on its card (wl-xcon's TSK-83), each trial taking
+    # one, a repeat keeping its own. Its start, 0, is what a run without the draw would show.
     Param("array_rotation", unit="deg", low=0.0, high=360.0, start=0.0,
           why="a direction, written from 0 to 360 (the PI, 2026-10-30)",
           section="Stimuli/array",
-          label="Odd disc direction",
-          help="Where around the ring the odd disc sits, in degrees; the rig picks it at "
-               "random each trial."),
+          label="Array layouts",
+          help="Where the ring's first disc sits, in degrees; drawn as a list, each trial takes "
+               "one of its layouts."),
+    # **"Target position"** (the revision; his "Two clear settings"), two settings in one box
+    # (the group "Target position", below), since a box shows at most 30 segments and every
+    # position up to the largest ring is allowed (his answer 4): the place, "any" to start --
+    # each trial the target among the ring's own discs with equal chance, so the animal learns
+    # its color, not a place -- or "chosen"; and the position chosen, a whole number counted from
+    # 0 at the first disc, counterclockwise, as the record numbers the discs. One past the trial's
+    # ring falls back to "any" for that trial, with a warning (his answer 2; wl-xcon's TSK-82).
+    Param("target_place", unit="place", choices=(ANY_PLACE, CHOSEN_PLACE), start=ANY_PLACE,
+          section="Stimuli/array",
+          label="Target position",
+          help="Where on the ring the target is: any, an equal chance each trial, or the chosen "
+               "position."),
+    Param("target_position", unit="position", low=0, high=35, start=0,
+          why="the largest ring is 36 discs, the set size's highest, so positions 0 to 35",
+          section="Stimuli/array",
+          label="Chosen position",
+          help="The ring position that holds the target when chosen, from zero at the first "
+               "disc, counterclockwise; past the ring, any.",
+          whole=True),
     # **The colors** (§3.2): the two looks each trial's pairing gives; their brightness at
     # full, cd/m² of macaque luminance ("15 cd/m² on every rig"), the color set file's own to
     # start, bounded as the fixation point's is (COL-29), its lowest open: at 0 or below a
     # color has no chromaticity, and a value a panel cannot show is refused where it is set
-    # (`unrealizable-color`); and the distractors' luminance as a share of the odd one's,
-    # Fade-in's staircase from faint, full in Crowd, its start the staircase's first level,
-    # so Fade-in starts faint.
+    # (`unrealizable-color`); and the target's and the distractors' luminance each a share of it
+    # (the drawings' try-out revision; the PI, 2026-11-27, "Base plus two percents"): the
+    # target's at full to start, as it was; the distractors' Fade-in's staircase from faint, full
+    # in Crowd, its start the staircase's first level, so Fade-in starts faint.
     Param("odd_color", unit="appearance", choices=tuple(ODD.values()), section="Colors",
-          label="Odd disc color",
-          help="The color of the one disc that differs, taken each trial from the pairings "
-               "ticked."),
+          label="Target color",
+          help="The target's color, taken each trial from the pairings ticked."),
     Param("distractor_color", unit="appearance", choices=tuple(AMONG.values()),
           section="Colors",
           label="Distractor color",
@@ -505,20 +575,28 @@ params = [
     Param("color_luminance", unit="cd/m2", high=80.0, start=ISOHUE.luminance_cd_m2, why=WHITE,
           section="Colors",
           label="Color brightness",
-          help="How bright the colors are at full, in cd/m²; the odd disc is at full, the "
-               "distractors a share of it."),
+          help="How bright the colors are at full, in cd/m²; the target and the distractors each "
+               "take a percent of it."),
+    # "Target brightness", the distractors' twin (the PI's rule, 2026-11-27: "target/distractor
+    # settings should always have the equivalent setting for the other"), 100% to start, so the
+    # target is drawn at full as before; no staircase steps it.
+    Param("target_fraction", unit="fraction", low=0.0, high=1.0, start=1.0,
+          section="Colors",
+          label="Target brightness",
+          help="How bright the target is, as a percent of the color brightness.",
+          percent=True),
     Param("distractor_fraction", unit="fraction", low=0.0, high=1.0, start=0.1,
           section="Colors",
           label="Distractor brightness",
-          help="How bright the distractors are, as a percent of the odd disc's brightness.",
+          help="How bright the distractors are, as a percent of the color brightness.",
           percent=True),
     # **The pairings pooled** (§3.2): a pool holds one at least; a value past its twelve
     # pairings the pool refuses itself, so it declares no highest. With the colors it pairs
     # (the console interface rework's Task 9).
     Param("pairings", unit="pairings", low=1, start=FIRST_PAIRINGS, section="Colors",
           label="Color pairings",
-          help="Pairs of an odd disc color and a distractor color; each trial draws one of the "
-               "pairs ticked.",
+          help="Pairs of a target color and a distractor color; each trial draws one of the pairs "
+               "ticked.",
           whole=True),
     # **The bars** (§3.4), one pair for every stage: up at 80% right of the last 50 answers
     # at the stage's hardest step, back below 50% of the last 50 first answers ("80%
@@ -848,7 +926,7 @@ TASK = Task(
         "landing_limit": Meaning(CLEAR_CUT, CRITERION, raising=EASIER, note=(
             "a later bound leaves more time for the answer's saccade to land")),
         "target_hold_limit": Meaning(CLEAR_CUT, CRITERION, raising=EASIER, note=(
-            "a later bound leaves more time for the hold on the odd disc to complete")),
+            "a later bound leaves more time for the hold on the target to complete")),
         "catch_hold_limit": Meaning(CLEAR_CUT, CRITERION, raising=EASIER, note=(
             "a later bound leaves more time for a catch's hold to complete")),
         "blink_grace": Meaning(CLEAR_CUT, CRITERION, raising=EASIER, note=(
@@ -873,22 +951,39 @@ TASK = Task(
             "how much hue the fixation point shows, its brightness held"))
            for name in ("fix_saturation", "fix_act_saturation")},
         "set_size": Meaning(EXPECTED, STIMULUS, raising=HARDER, note=(
-            "more discs are more to look past while the animal learns the odd one; once it finds "
-            "the odd one by color, a denser ring can make it stand out more, as in a trained "
+            "more discs are more to look past while the animal learns the target; once it finds "
+            "the target by color, a denser ring can make it stand out more, as in a trained "
             "pop-out search"), overrides=(
             "a training stage: Crowd adds discs as its harder steps (the PI, 2026-11-07)")),
         "distractor_fraction": Meaning(EXPECTED, STIMULUS, raising=HARDER, note=(
-            "dimmer distractors let the odd one stand out by brightness; at full they match its "
-            "luminance and it differs by color alone. An animal already using color may find "
-            "bright distractors no harder")),
+            "dimmer distractors let the target stand out by brightness; at the target's "
+            "brightness they match its luminance and it differs by color alone. An animal "
+            "already using color may find bright distractors no harder")),
+        # The builder's reading (the drawings' try-out revision's Ruling 5; wl-xcon's TSK-81), as
+        # the color brightness's: a live raise keeps trials out of moving up (TRN-14).
+        "target_fraction": Meaning(EXPECTED, STIMULUS, raising=EASIER, relative_to=BACKGROUND,
+                                   note=(
+            "a brighter target on black is easier to see, as the color brightness is; the "
+            "distractors' share is its own setting")),
+        # Where the target is (the revision): no place is easier, and held at one place the
+        # animal could answer by place rather than by color, so **a trial at a chosen position
+        # counts toward neither moving up nor moving back** (the PI, 2026-11-28, on the revision's
+        # review: "Don't count them"; wl-xcon's `task.chosen_places`, TRN-15), which no meaning
+        # says: it is the engine's rule for every place setting.
+        "target_place": Meaning(NOT_DIFFICULTY, STIMULUS, note=(
+            "where on the ring the target is drawn; held at one place, the animal could answer "
+            "by place rather than by color, so trials at a chosen position count toward no move")),
+        "target_position": Meaning(NOT_DIFFICULTY, STIMULUS, note=(
+            "which ring position holds the target when one is chosen; no position is easier in "
+            "general")),
         "odd_color": Meaning(NOT_DIFFICULTY, STIMULUS, note=(
-            "which of the four colors the odd one takes, drawn from the pool each trial; the four "
+            "which of the four colors the target takes, drawn from the pool each trial; the four "
             "are equal in macaque luminance, so none is easier by brightness")),
         "distractor_color": Meaning(NOT_DIFFICULTY, STIMULUS, note=(
             "which of the four colors the distractors take, drawn from the pool each trial")),
         "pairings": Meaning(NOT_DIFFICULTY, STIMULUS, note=(
-            "which pairings of odd color and distractor color are drawn; widening the pool adds "
-            "pairings, not difficulty")),
+            "which pairings of target color and distractor color are drawn; widening the pool "
+            "adds pairings, not difficulty")),
         "disc_size": Meaning(EXPECTED, STIMULUS, raising=EASIER, note=(
             "larger discs are easier to see and to land a saccade on; the windows are their own "
             "settings")),
@@ -906,8 +1001,8 @@ TASK = Task(
         "color_luminance": Meaning(EXPECTED, STIMULUS, raising=EASIER, relative_to=BACKGROUND,
                                    note=(
             "brighter discs on black are easier to see, as a target's luminance is; every color "
-            "and the distractors' share move together, so the odd one still differs by color "
-            "alone at full")),
+            "and the target's and the distractors' shares move together, so the target still "
+            "differs by color alone where the two shares are equal")),
         "move_up_bar": Meaning(NOT_DIFFICULTY, NEITHER, note=(
             "when the rig suggests moving up or widening the pool, not what a trial asks")),
         "move_up_window": Meaning(NOT_DIFFICULTY, NEITHER, note=(
@@ -940,10 +1035,12 @@ TASK = Task(
     pool=POOL,
     plans={"training": TRAINING},
     draws={
-        # The ring's direction, anywhere, each trial; a trial a drum brings back (should the
-        # trainer switch drumming on) keeps its place, as it keeps its pairing. **Fixed, the whole
-        # circle**: the odd one's place on the ring is random each trial, so the animal learns its
-        # color, not a place; a narrower draw would teach a place.
+        # **"Array layouts", the ring's turn, anywhere, each trial** (the PI, 2026-11-28, on the
+        # drawings' try-out revision's review: "Whole circle to start", taking back the fixed turn
+        # 0° of his answer 1 the same day): in every stage, so the Alone stage's one disc, and the
+        # lone kinds', is anywhere on the circle, and the target is anywhere on a ring's discs; a
+        # narrower draw would teach a place. A person sets a list, 0 and 45 say, on its card when
+        # he wants one. A trial a drum brings back keeps its layout, as it keeps its pairing.
         "array_rotation": Uniform(0.0, 360.0, repeat=SAME),
         # The fixation hold, non-aging from 0.75 to 1.25 s, the PI's published foreperiod "to
         # reduce expectancy" [@westerberg2020priming] (the revision's §6), drawn afresh on a trial
@@ -958,9 +1055,17 @@ TASK = Task(
                                  "distractor_alone_percent", "odd_one_alone_percent",
                                  "catch_hold"),
               "Of every 100 trials: {target_absent_percent} target absent, "
-              "{odd_place_empty_percent} odd place empty, {distractor_alone_percent} a "
-              "distractor alone, {odd_one_alone_percent} the odd one alone; a catch is held "
+              "{odd_place_empty_percent} target place empty, {distractor_alone_percent} a "
+              "distractor alone, {odd_one_alone_percent} the target alone; a catch is held "
               "{catch_hold}"),
+        # **"Target position", one idea, one box** (the drawings' try-out revision; the
+        # controller's ruling): its place and its position, one summary line and one Apply.
+        # The sentence reads "The target at any position", or "The target at chosen position
+        # [2]": the console shows the position's field only when chosen, as the line says the
+        # position only then (wl-xcon's Task 8 of that revision, the PI's "i hate unpolished
+        # elements": the longer sentence wrapped a fragment onto a line of its own).
+        Group("Target position", ("target_place", "target_position"),
+              "The target at {target_place} position {target_position}"),
         Group("Move up", ("move_up_bar", "move_up_window"),
               "Move up when at least {move_up_bar} of the last {move_up_window} answers at the "
               "hardest step are right"),
