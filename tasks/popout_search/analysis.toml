@@ -108,6 +108,9 @@ variables = { "Fade-in" = "distractor_fraction" }
 # a larger fraction harder. Alone and Crowd have no staircase, so every answer there is at its
 # hardest step.
 hardest = { "Fade-in" = { value = 1.0, harder = "higher" } }
+# The staircased setting's unit, as the task declares it (`Param("distractor_fraction",
+# unit="fraction")`): the unit its settled value is in, shown beside it in the figures.
+units = { distractor_fraction = "fraction" }
 bar_n = 50   # the task's `move_up_window` start: the stage bar's 50 answers
 
 # Trials, runs, run time, the fluid commanded (not delivered, the PI's rule of 2026-10-18), the rate,
