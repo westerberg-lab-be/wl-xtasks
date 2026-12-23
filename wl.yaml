@@ -19,7 +19,7 @@ remote: https://github.com/westerberg-lab-be/wl-xtasks.git
 
 summary: >-
   The experiment task library: the behavioural tasks animals perform, on the
-  recording rigs and on wl-touchtrain's cage-side kiosk, written in
+  recording rigs and on wl-xarcade's cage-side kiosk, written in
   wl-xcon's task-definition format, plus the event-code allocation
   needed to interpret their output. wl-preproc decodes those codes; wl-works
   renders a page per task. wl-juicer delivers the rewards these tasks command.
