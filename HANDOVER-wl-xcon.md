@@ -122,6 +122,23 @@ These ask nothing new today. They are listed so you can see what waits on you.
   The PI asked on 2026-10-08 that it be brainstormed with build C's procedures and the reference tasks, and
   built after build E. Its reward path is welfare-critical in wl-xcon. S2 §5.1 already lists
   `TOKEN_AWARDED`, `TOKEN_LOST` and `TOKEN_CASHED` as proposed, unnumbered codes; do not allocate them yet.
+
+  **Answered 2026-12-21 (wl-xcon's XC-873), on the paired branch `reward-structure-design`:** the four
+  token codes are allocated, under the token economy design's names, which this repository keeps over S2's
+  (wl-xcon's `docs/pending-wl-xtasks-amendments.md`, "four token codes"). In the task-specific range
+  4096-32767 (ADR-0007), the next free numbers after the pop-out's 4145:
+
+  | Code | Name | Strobed |
+  |---|---|---|
+  | 4146 | `TOKEN_GAINED` | on the frame a trial's tokens are gained (a `Token(+n)` on an edge, or an outcome's gain at the trial's end) |
+  | 4147 | `TOKEN_LOST` | on the frame tokens are lost (a `Token(-n)`, or an outcome's loss) |
+  | 4148 | `TOKEN_EXCHANGED` | as tokens are exchanged for fluid (a full row, the animal's cash-out, every N trials, a block's end) |
+  | 4149 | `HAND_TOKEN` | at the trial boundary where tokens a person gave or took from the console apply |
+
+  The count is not strobed: the trial line holds it. As `CLAUDE.md` ("Event codes") says, the numbers are
+  written once, by name, in wl-xcon's `tasks/allocation.py` until this repository publishes its own
+  allocation (XC-108), and wl-xcon's `tests/test_allocation_codes.py` holds them there, fixed and unique.
+  Never renumbered.
 - **XC-142**: wl-xcon's own documents and code still say `wl-exptasks` or `wl-mllib` in places. That is
   wl-xcon's to fix; nothing is asked of you.
 - **XC-294** and **XC-295** (the reference library's Better BibTeX round trip; the citation scan's handling
