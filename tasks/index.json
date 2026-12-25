@@ -3,6 +3,21 @@
   "leftOut": [],
   "paradigms": [
     {
+      "description": "Look at a dot at a known place and hold, so the eye tracker's signal can be read as gaze.",
+      "designConsiderations": "",
+      "designDocuments": [],
+      "designedBy": [
+        "Jake Westerberg"
+      ],
+      "file": "paradigms/calibration.py",
+      "knowledge": "",
+      "name": "calibration",
+      "references": [],
+      "summary": "Look at a dot at a known place and hold, so the eye tracker's signal can be read as gaze.",
+      "title": "Calibration",
+      "version": "sha256:5ca7b68c19bcca4dc2ab13f908f243f7e19971c9a7ef9037d48449c64b7ae2c1"
+    },
+    {
       "description": "Fixate, then find or attend to what the display or a cue singles out.",
       "designConsiderations": "",
       "designDocuments": [],
@@ -21,6 +36,236 @@
   "retired": [],
   "schema": 1,
   "tasks": [
+    {
+      "allocation": "provisional",
+      "configs": [],
+      "description": "Designed with the PI on 2026-12-12 (wl-xcon's\n`docs/superpowers/specs/2026-12-12-eye-calibration-block-design.md`). What it plays is wl-xcon's own\n`tasks/calibration.py`, settings, states and reward unchanged; this file adds what a library task\ndeclares: its title, its designer, its paradigm and **its code, 101**, which each session-start\nblock strobes, so wl-xpreproc knows the block for a calibration\n(`contracts.events.GAZE_CALIBRATION_TASK_CODE`). wl-xcon's\n`tests/test_calibration_session.py` holds the two files to one another, so a change to one is made\nin both.\n\n**The rig's own block of dots plays it** (wl-xcon's `calblock.Chooser`), not this file's schedule:\nwhich dot is next, its place and the first dot's wider window are the block's. This file says what a\ntrial is: a dot shown, a window to look into, a hold, and its reward. Nothing here fits a map.\n\n**A person may accept a hold by key** (`ByHand`): in either state the press ends the trial\n`CORRECT` and pays, so a first session can start with no map, and `lost_for` gives a lost signal\nthe time to press it. **It pays its own size**, `reward_calibration`, half the correct-trial reward\nwhere an animal's limits start it and never moved by a change to it; a run is refused before it\nstarts where the animal's limits lack it.\n\nFor direct view, over its \u00b115\u00b0 region. The stereoscope's calibration, a grid to each eye, is not\nwritten (wl-xcon's XC-005).",
+      "designDocuments": [
+        {
+          "path": "docs/superpowers/specs/2026-12-12-eye-calibration-block-design.md",
+          "repository": "wl-xcon"
+        }
+      ],
+      "designedBy": [
+        "Jake Westerberg"
+      ],
+      "eventCodes": [
+        {
+          "code": 4100,
+          "name": "",
+          "state": "await_fix",
+          "structure": "calibration"
+        },
+        {
+          "code": 4101,
+          "name": "",
+          "state": "hold",
+          "structure": "calibration"
+        },
+        {
+          "code": 4105,
+          "name": "",
+          "state": "await_fix",
+          "structure": "calibration"
+        },
+        {
+          "code": 4106,
+          "name": "",
+          "state": "hold",
+          "structure": "calibration"
+        },
+        {
+          "code": 4110,
+          "name": "",
+          "state": "await_fix",
+          "structure": "calibration"
+        },
+        {
+          "code": 4110,
+          "name": "",
+          "state": "hold",
+          "structure": "calibration"
+        }
+      ],
+      "file": "tasks/gaze_calibration.py",
+      "name": "gaze_calibration",
+      "paradigm": {
+        "alsoIn": [],
+        "home": "calibration"
+      },
+      "parts": [],
+      "references": [],
+      "review": "# Task review\n\nContent: `sha256:32e3a66920a7ada46d041cbf12cc2786378fde6ed23390c1f9089f0f1351b826` (XC-288 \u00a74.4), as each run's start row names it.\n\n## What a reviewer confirms\n\n### What each setting means\n\n| Setting | Unit | Role | Meaning | Direction | Note | From |\n|---|---|---|---|---|---|---|\n| target_x | deg | stimulus | not a difficulty setting | none | the target's horizontal position; a task may declare how moving it changes the task | shared list |\n| target_y | deg | stimulus | not a difficulty setting | none | the target's vertical position; a task may declare how moving it changes the task | shared list |\n| cal_window | deg | criterion | clear-cut | raising it: easier |  | this task |\n| fix_acquisition | s | criterion | clear-cut | raising it: easier |  | shared list |\n| cal_hold | s | criterion | clear-cut | raising it: harder |  | this task |\n| target_size | deg | stimulus | not a difficulty setting | none | the dot's size: what the animal looks at, while the hold is judged by the window | this task |\n| lost_for | s | neither | not a difficulty setting | none | how long the tracker may lose the eye before the trial ends, time for a person to press the key: it judges the rig, not the animal | this task |\n| target_luminance | cd/m2 | stimulus | expected | farther from the background: easier | a target farther in luminance from the background is easier to see: on black a brighter one, on a gray one farther above or below it; saccade latency falls as intensity rises and then levels off, so far above threshold more light changes little | shared list |\n| between_trials |  | neither | not a difficulty setting | none | what the screen shows between trials, with nothing on it: no trial is shown or scored on it, so it makes no trial easier or harder | every task's |\n| between_trials_gray | cd/m2 | neither | not a difficulty setting | none | the luminance of the gray the screen shows between trials when it shows one: no trial is shown or scored on it | every task's |\n| fixation_settle | s | neither | not a difficulty setting | none | how long a fixation hold runs before FIXATION_ACQUIRED is strobed: it moves a code in the record, never what the animal sees or how a trial is scored | every task's |\n\n### Bounded settings it rewards through\n\n| Setting | Role | Meaning | Note |\n|---|---|---|---|\n| reward_calibration | neither | not a difficulty setting | what a calibration hold, or a person's press of the calibration key, pays: a consequence, its own number, which a change to the correct-trial reward never moves |\n\n### Reaction time\n\nFrom entering `await_fix` to leaving it for `hold`: from entering await_fix, the frame the calibration target is commanded, to gaze entering its window: the latency to acquire it.\n\n### Choice\n\nNone: the task offers no choice.\n\n### Head\n\nNeeds a fixed head: a warning, not a refusal, in any session not declared head-fixed (`RIG_FIXED`; engine spec \u00a720.1).\n\n### What each trial does to its condition's count\n\nStructure `calibration`: its stimulus appears in `await_fix`; withholding is no answer; no repeat limit: a condition is repeated until done.\n\n| Outcome | After the stimulus appears | Before it |\n|---|---|---|\n| correct | counted | counted |\n| early_response | counted | counted |\n| late_response | counted | counted |\n| wrong_target | counted | counted |\n| early_error | counted | counted |\n| late_error | counted | counted |\n| correct_reject | counted | counted |\n| false_alarm | counted | counted |\n| no_fixation | shown again | shown again |\n| no_response | shown again | shown again |\n| abort | shown again | shown again |\n| left | shown again | shown again |\n| fixation_break | shown again | shown again |\n| target_break | shown again | shown again |\n| catch_break | shown again | shown again |\n| motion_break | shown again | shown again |\n| blink_break | shown again | shown again |\n| tracker_lost | shown again | shown again |\n| fault | shown again | shown again |\n| animal_changed | shown again | shown again |\n| hang (the five-minute cap) | shown again | shown again |\n\n### Draws\n\nNone of the task's own: the plain run draws nothing. A block type's own draws are in its plan's tables.\n\n### Plans\n\nNone: the plain run only -- one block of the default structure, every trial paying.\n\n## Structure `calibration`, the default: the plain run plays it, and a condition that names no structure\n\n### Trial structure\n\n```mermaid\nstateDiagram-v2\n    [*] --> await_fix\n    await_fix --> CORRECT: ByHand()\n    await_fix --> hold: Entered(cal)\n    await_fix --> NO_FIXATION: After(fix_acquisition)\n    hold --> CORRECT: ByHand()\n    hold --> CORRECT: Hold(cal, cal_hold)\n    hold --> FIXATION_BREAK: Exited(cal)\n    hold --> NO_FIXATION: After(10s)\n```\n\n### Event codes\n\n| Code | Meaning | Emitted by | When |\n|---|---|---|---|\n| 4105 | **UNALLOCATED** | `await_fix` | on entry |\n| 4110 | **UNALLOCATED** | `await_fix` | on \u2192 CORRECT |\n| 4100 | **UNALLOCATED** | `await_fix` | on \u2192 NO_FIXATION |\n| 4110 | **UNALLOCATED** | `hold` | on \u2192 CORRECT |\n| 4106 | **UNALLOCATED** | `hold` | on \u2192 CORRECT |\n| 4110 | **UNALLOCATED** | `hold` | on \u2192 CORRECT |\n| 4101 | **UNALLOCATED** | `hold` | on \u2192 FIXATION_BREAK |\n\n### Display timeline\n\n| Stimulus | On screen |\n|---|---|\n| `cal_target` | shown in `await_fix` \u2192 **until the trial ends** |\n\n### Windows\n\n| Name | Centre | Radius | Scores | Eye |\n|---|---|---|---|---|\n| `cal` | (x, y) (target_x, target_y) | cal_window | `cal_target` | both |\n\n### Parameters\n\n| Name | Unit | Range | Live |\n|---|---|---|---|\n| target_x | deg | None\u2013None | yes |\n| target_y | deg | None\u2013None | yes |\n| cal_window | deg | None\u2013None | yes |\n| fix_acquisition | s | 0.0\u2013None | yes |\n| cal_hold | s | 0.0\u201310.0 | yes |\n| target_size | deg | 0.0\u2013None | yes |\n| lost_for | s | 0.0\u2013None | yes |\n| target_luminance | cd/m2 | 0.0\u201380.0 | yes |\n\n### Needs human review\n\n- `await_fix`: reward, bounded by `reward_calibration`\n- `hold`: reward, bounded by `reward_calibration`\n- `hold`: reward, bounded by `reward_calibration`\n\n### Stimuli\n\nBackground: black (default)\n\nDisparity\u00b0 is azimuth-longitude disparity: the left eye's image at x \u2212 d/2 and the right eye's at x + d/2, in per-axis horizontal degrees (STE-07).\n\n| State | Stimulus | Position\u00b0 (cyclopean, or each eye's) | Disparity\u00b0 | Eye | Layer | Combination | Opacity |\n|---|---|---|---|---|---|---|---|\n| `await_fix` | `cal_target` | (x, y) (target_x, target_y) | 0 | both | 0 | cover | 1 |\n\n",
+      "settings": [
+        {
+          "choices": [],
+          "help": "",
+          "high": null,
+          "label": "",
+          "low": null,
+          "name": "target_x",
+          "start": null,
+          "unit": "deg"
+        },
+        {
+          "choices": [],
+          "help": "",
+          "high": null,
+          "label": "",
+          "low": null,
+          "name": "target_y",
+          "start": null,
+          "unit": "deg"
+        },
+        {
+          "choices": [],
+          "help": "",
+          "high": null,
+          "label": "",
+          "low": null,
+          "name": "cal_window",
+          "start": 4.0,
+          "unit": "deg"
+        },
+        {
+          "choices": [],
+          "help": "",
+          "high": null,
+          "label": "",
+          "low": 0.0,
+          "name": "fix_acquisition",
+          "start": 4.0,
+          "unit": "s"
+        },
+        {
+          "choices": [],
+          "help": "",
+          "high": 10.0,
+          "label": "",
+          "low": 0.0,
+          "name": "cal_hold",
+          "start": 0.6,
+          "unit": "s"
+        },
+        {
+          "choices": [],
+          "help": "",
+          "high": null,
+          "label": "",
+          "low": 0.0,
+          "name": "target_size",
+          "start": 0.3,
+          "unit": "deg"
+        },
+        {
+          "choices": [],
+          "help": "",
+          "high": null,
+          "label": "",
+          "low": 0.0,
+          "name": "lost_for",
+          "start": 2.0,
+          "unit": "s"
+        },
+        {
+          "choices": [],
+          "help": "",
+          "high": 80.0,
+          "label": "",
+          "low": 0.0,
+          "name": "target_luminance",
+          "start": 40.0,
+          "unit": "cd/m2"
+        },
+        {
+          "choices": [
+            "background",
+            "gray"
+          ],
+          "help": "The screen between trials, with nothing on it: the trial's background, the task's own light, or a gray.",
+          "high": null,
+          "label": "Between trials",
+          "low": null,
+          "name": "between_trials",
+          "start": "background",
+          "unit": ""
+        },
+        {
+          "choices": [],
+          "help": "The gray's luminance when the screen shows a gray between trials; zero is black.",
+          "high": null,
+          "label": "Gray between trials",
+          "low": 0.0,
+          "name": "between_trials_gray",
+          "start": 0.0,
+          "unit": "cd/m2"
+        },
+        {
+          "choices": [],
+          "help": "Time in the fixation window before FIXATION_ACQUIRED is sent; its start is an engineering default, not measured.",
+          "high": null,
+          "label": "Settle before fixation code",
+          "low": 0.0,
+          "name": "fixation_settle",
+          "start": 0.05,
+          "unit": "s"
+        }
+      ],
+      "structure": {
+        "default": "calibration",
+        "structures": {
+          "calibration": {
+            "start": "await_fix",
+            "states": [
+              {
+                "name": "await_fix",
+                "transitions": [
+                  {
+                    "outcome": "correct",
+                    "when": "ByHand()"
+                  },
+                  {
+                    "to": "hold",
+                    "when": "Entered(cal)"
+                  },
+                  {
+                    "outcome": "no_fixation",
+                    "when": "After(fix_acquisition)"
+                  }
+                ],
+                "unbounded": false
+              },
+              {
+                "name": "hold",
+                "transitions": [
+                  {
+                    "outcome": "correct",
+                    "when": "ByHand()"
+                  },
+                  {
+                    "outcome": "correct",
+                    "when": "Hold(cal, cal_hold)"
+                  },
+                  {
+                    "outcome": "fixation_break",
+                    "when": "Exited(cal)"
+                  },
+                  {
+                    "outcome": "no_fixation",
+                    "when": "After(10s)"
+                  }
+                ],
+                "unbounded": false
+              }
+            ]
+          }
+        }
+      },
+      "summary": "**Gaze calibration**: one dot, held, per trial, the task the session-start eye calibration plays.",
+      "taskCode": 101,
+      "title": "Gaze calibration",
+      "version": "sha256:32e3a66920a7ada46d041cbf12cc2786378fde6ed23390c1f9089f0f1351b826"
+    },
     {
       "allocation": "provisional",
       "configs": [
