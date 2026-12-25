@@ -65,10 +65,11 @@ def ring(*, n: object = P("set_size"), looks: object = P("odd_color"),
 
 #: **The ring's settings**, in the order a task's `params` holds them, after its discs' size.
 RING_PARAMS = (
-    # **The ring** (§3.1): its radius, a distance, which below 0 cannot be; how many discs, one
-    # in Alone, four in Fade-in, Crowd's staircase from 4 to 12, up to 36 by hand, a highest
-    # kept since a run builds every disc before its first frame (wl-xcon's `unbounded-set-size`
-    # refuses a set size without one); and the ring's layouts, its turn, written from 0 to 360.
+    # **The ring** (§3.1): its radius, a distance, which below 0 cannot be; how many discs, up
+    # to 36 by hand, a highest kept since a run builds every disc before its first frame
+    # (wl-xcon's `unbounded-set-size` refuses a set size without one), a task that reads its own
+    # count putting its own `set_size` in this one's place (the pop-out's Crowd, the PI,
+    # 2026-12-06); and the ring's layouts, its turn, written from 0 to 360.
     Param("ring_radius", unit="deg", low=0.0, start=8.0, section="Stimuli/array",
           label="Ring distance from center",
           help="How far the ring of discs sits from the fixation point, in degrees."),
