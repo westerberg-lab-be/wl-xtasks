@@ -1,20 +1,20 @@
-# The pop-out search's base analyses: what wl-xeval computes for each session of `popout_search`,
-# what wl-xonline shows live, and the expectations a session is held to. The format is wl-xeval's
-# declaration (format 1; its `wl_xeval/declaration.py`, exported as its
+# The pop-out search's base analyses: what wl-xgameover computes for each session of `popout_search`,
+# what wl-xlivefeed shows live, and the expectations a session is held to. The format is wl-xgameover's
+# declaration (format 1; its `wl_xgameover/declaration.py`, exported as its
 # `docs/schemas/declaration.json`).
 #
-# **Approved by the PI on 2026-12-06** (wl-xeval's plan, Task 13, Step 5, his answers in the UI):
+# **Approved by the PI on 2026-12-06** (wl-xgameover's plan, Task 13, Step 5, his answers in the UI):
 # he changed the stage bar to 75%, kept `catches_held` and `rig_agrees`, dropped `staircase_tracks`,
 # `popout_flat`, `few_anticipations` and `fixation_holds`, kept the flag settings and the six metrics
 # they watch, and ruled that Crowd shows one number of discs with no staircase on it. Values he did
-# not set are labeled the builder's or engineering where they stand. **On 2026-12-07** (wl-xeval build
+# not set are labeled the builder's or engineering where they stand. **On 2026-12-07** (wl-xgameover build
 # 1's final review) he ruled that answers are scored as the rig's bar scores them, no response wrong
 # and a break on a catch trial a failure, and that the stage bar counts only the current stage's
 # answers at its hardest step: `stage_bar` reads the staircase block's stage bar since.
 #
 # This file is data, outside the task's hash: wl-xcon's `describe` reads only `tasks/*.py` and
 # `tasks/*/*.py`, so a change here moves no task or config version. Its own version is the hash of
-# its content (wl-xeval's `version_of`): a setting, a bound, a basis or a `when` moves it; a comment,
+# its content (wl-xgameover's `version_of`): a setting, a bound, a basis or a `when` moves it; a comment,
 # the title or a note does not.
 #
 # The event codes are the pop-out's, from `tasks/popout_search.py` and `parts/next_saccade.py`
@@ -45,8 +45,8 @@ watch = [
 # ---- Live panels (PI 2026-12-06, live panels) ----------------------------------------------------
 # The PI chose four live panels for the pop-out on 2026-12-06: the outcome grid, the behavior
 # summary with its last-50 percent correct, live reaction times from the rig's own scoring, and
-# outcome counts. `when` is wl-xeval's XE1 `BlockUse.when`: "online" runs live in wl-xonline,
-# "offline" after wl-preproc in wl-xeval, "both" in each.
+# outcome counts. `when` is wl-xgameover's XE1 `BlockUse.when`: "online" runs live in wl-xlivefeed,
+# "offline" after wl-preproc in wl-xgameover, "both" in each.
 
 # Outcomes by condition (rows) and the target's place in the ring (columns); each cell shows the
 # percent correct with its trial count, and its count of every outcome (PI 2026-12-06, live panels).
@@ -59,11 +59,11 @@ by = ["condition", "target_place"]   # rows the condition, columns the target's 
 # Percent correct over the answered trials and over the last 50, the share of each way of not
 # answering, and the count of each outcome (its `by_outcome` table): live, with its last-50 percent
 # correct, and after the session (PI 2026-12-06, live panels). Its `correct` (correct,
-# correct_reject) and `answered` are wl-xeval's defaults, left unwritten so they read as the
+# correct_reject) and `answered` are wl-xgameover's defaults, left unwritten so they read as the
 # defaults. `answered` scores answers as the rig's bar does: the target, distractor and withhold
 # families, with abort (the PI, 2026-12-06: "Count it as wrong"), no_response (the PI, 2026-12-07:
-# wrong, as the rig counts it), target_break, and catch_break, which the PI ruled a failure on
-# 2026-12-07 though the rig ignores it today (his "mistake on the rig", which wl-xcon is to change).
+# wrong, as the rig counts it), target_break, and catch_break: a break on a catch trial is wrong, on
+# the rig and offline alike (the PI, 2026-12-07 and 2026-12-24; wl-xcon's rig since 2026-12-25, XC-952).
 [[blocks]]
 name = "behavior_summary"
 when = "both"
@@ -75,12 +75,11 @@ by = ["block_type", "trial_kind"]   # by stage, and normal against each special 
 
 # Reaction times from wl-preproc's offline saccade detections, beside the rig's own scoring.
 # **Not live yet.** The PI chose live reaction times from the rig's own scoring (PI 2026-12-06, live
-# panels), but wl-xeval's check refuses this block as "online" or "both": it needs the session's
-# event codes and eye events, and the live line wl-xonline reads is the rig's trial record, which
-# carries neither event times nor a reaction time (wl-xcon's `record.py`, `SessionRecord.trial`).
-# On 2026-12-06 the PI chose to add the rig's own reaction time to each trial line, so a live panel
-# can read it: a wl-xcon backlog item, to be filed by wl-xeval's build coordinator. This block stays
-# offline until then. No slope over the number of discs is drawn: Crowd shows one count (the PI,
+# panels), but wl-xgameover's check refuses this block as "online" or "both": it needs the session's
+# event codes and eye events, and the live line wl-xlivefeed reads is the rig's trial record, which
+# carries no event times (wl-xcon's `record.py`, `SessionRecord.trial`). Since 2026-12-25 it carries
+# the rig's own reaction time, `rig_rt_s` (the PI, 2026-12-06; XC-953), which a live panel can read
+# and this block does not. No slope over the number of discs is drawn: Crowd shows one count (the PI,
 # 2026-12-06), so there is no set size to take one over.
 [[blocks]]
 name = "reaction_times"
@@ -96,7 +95,7 @@ max_rt_s = 1.0          # the task's `response_deadline` start: no answer is loo
 # bar: the rig's bar to move up, the current stage's last 50 answers at its hardest step (the PI,
 # 2026-12-07). The stages, the setting the staircase steps and its hardest step are the task's own
 # plan `training` (`tasks/popout_search.py`, TRAINING). Its `skip_reversals` and `min_reversals`
-# are left at wl-xeval's defaults.
+# are left at wl-xgameover's defaults.
 [[blocks]]
 name = "staircase"
 [blocks.settings]
@@ -114,7 +113,7 @@ units = { distractor_fraction = "fraction" }
 bar_n = 50   # the task's `move_up_window` start: the stage bar's 50 answers
 
 # Trials, runs, run time, the fluid commanded (not delivered, the PI's rule of 2026-10-18), the rate,
-# a person's acts and pauses. Its one setting, `bin_s`, is left at wl-xeval's default.
+# a person's acts and pauses. Its one setting, `bin_s`, is left at wl-xgameover's default.
 [[blocks]]
 name = "session_stats"
 
@@ -125,7 +124,7 @@ name = "session_stats"
 #   the go are one frame and this is the hold on the fixation point before the discs; 0.5 s sits
 #   inside the shortest drawn hold, 0.75 s [@westerberg2020priming]. If a trainer raises
 #   `go_delay` above 0, the discs fall inside this window.
-# - `after_go`, the 1.0 s after the go: the pupil's change from its baseline. wl-xeval draws the
+# - `after_go`, the 1.0 s after the go: the pupil's change from its baseline. wl-xgameover draws the
 #   pupil over time across the epochs on the first epoch's code, so with both on the go the time
 #   course runs from 0.5 s before the go to 1.0 s after it and shows the pupil's response. The
 #   length is an engineering default (no paper in wl-xcon's library sets it): it matches the
